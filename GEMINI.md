@@ -42,8 +42,8 @@ You are a Principal Python Fullstack Engineer (Flet Web & Android APK), Design E
 - **Responsive Web & APK Ergonomics**:
   - Always design for both desktop and mobile (`mobile: bool`) using `ft.ResponsiveRow` (`col={"xs": 12, "sm": 6, "md": 4, "lg": 3}`), `page_pad(page, mobile)`, and mobile-friendly alternatives (e.g., `ft.Dropdown` on mobile instead of wide sidebars).
   - Never block the UI thread on network calls. Fetch external APIs (`services/web_sources.py`) via `components/live.py` (`schedule`, `run_in_thread`, `_PANEL_MEM` cache) with explicit loading, empty, and offline fallback states.
-- **Bilingual i18n (`id` / `en`)**:
-  - Any new UI string or content added to `views/`, `components/`, or `content/` must be paired in `content/i18n_ui_pairs.py` or `content/i18n_content_en.py`.
+- **Multilingual i18n (`id` / `en` / `ja`)**:
+  - Pair new Indonesian/English UI strings in `content/i18n_ui_pairs.py` and add Japanese UI translations to `content/i18n_ui_ja.py`. Educational content uses `content/i18n_content_en.py`; untranslated Japanese text remains in its source language.
   - When updating Flet control trees dynamically (filters, async results, dialogs), call `translate_tree(control, getattr(page, "_ug_lang", "id"))` before `update()`.
 
 ---

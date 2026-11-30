@@ -161,13 +161,32 @@ class TestEndToEndUI(unittest.TestCase):
             ref_tfs[0].value = "heading"
             ref_tfs[0].on_change(DummyEvent(ref_tfs[0]))
 
-            # 4. Uji ganti bahasa ID -> EN -> ID dan ganti tema
-            lang_btns = find_buttons(page.appbar, "🌐")
-            self.assertTrue(lang_btns)
-            lang_btns[0].on_click(DummyEvent(lang_btns[0]))
+            # 4. Uji pemilihan bahasa langsung dan ganti tema
+            language_menu = next(
+                c for c in walk_controls(page.appbar)
+                if type(c).__name__ == "PopupMenuButton"
+                and getattr(getattr(c, "content", None), "value", "").startswith("🌐")
+            )
+            language_item = next(item for item in language_menu.items if item.text == "English")
+            language_item.on_click(DummyEvent(language_item))
             self.assertEqual(page._ug_lang, "en")
-            lang_btns = find_buttons(page.appbar, "🌐")
-            lang_btns[0].on_click(DummyEvent(lang_btns[0]))
+            language_menu = next(
+                c for c in walk_controls(page.appbar)
+                if type(c).__name__ == "PopupMenuButton"
+                and getattr(getattr(c, "content", None), "value", "").startswith("🌐")
+            )
+            self.assertEqual(language_menu.content.value, "🌐 EN")
+            language_item = next(item for item in language_menu.items if item.text == "日本語")
+            language_item.on_click(DummyEvent(language_item))
+            self.assertEqual(page._ug_lang, "ja")
+            language_menu = next(
+                c for c in walk_controls(page.appbar)
+                if type(c).__name__ == "PopupMenuButton"
+                and getattr(getattr(c, "content", None), "value", "").startswith("🌐")
+            )
+            self.assertEqual(language_menu.content.value, "🌐 JA")
+            language_item = next(item for item in language_menu.items if item.text == "Bahasa Indonesia")
+            language_item.on_click(DummyEvent(language_item))
             self.assertEqual(page._ug_lang, "id")
 
             theme_btns = find_buttons(page.appbar, "Tema")

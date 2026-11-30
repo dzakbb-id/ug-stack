@@ -240,8 +240,8 @@ def main(page: ft.Page):
         save_pref("theme", "dark" if dark else "light")
         render()
 
-    def toggle_language():
-        state["lang"] = i18n.other_language(state["lang"])
+    def toggle_language(language=None):
+        state["lang"] = language if language in i18n.LANGUAGES else i18n.next_language(state["lang"])
         page._ug_lang = state["lang"]
         save_pref("lang", state["lang"])
         render()

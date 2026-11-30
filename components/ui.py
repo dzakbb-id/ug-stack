@@ -250,10 +250,14 @@ def create_header(
         tooltip="Tema terang" if dark else "Tema gelap",
         on_click=lambda e: call(on_theme_toggle),
     )
-    lang_btn = ft.TextButton(
-        content=ft.Text("🌐 ID", color=fg_muted, size=12, weight=ft.FontWeight.W_600),
+    lang_btn = ft.PopupMenuButton(
+        content=ft.Text(f"🌐 {ui_lang.upper()}", color=fg_muted, size=12, weight=ft.FontWeight.W_600),
         tooltip="Ganti bahasa",
-        on_click=lambda e: call(on_lang_toggle),
+        items=[
+            ft.PopupMenuItem(text="Bahasa Indonesia", on_click=lambda e: call(on_lang_toggle, "id")),
+            ft.PopupMenuItem(text="English", on_click=lambda e: call(on_lang_toggle, "en")),
+            ft.PopupMenuItem(text="日本語", on_click=lambda e: call(on_lang_toggle, "ja")),
+        ],
     )
 
     if mobile:
