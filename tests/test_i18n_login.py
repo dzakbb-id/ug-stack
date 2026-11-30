@@ -96,7 +96,8 @@ class TestTerjemahan(unittest.TestCase):
 
     def test_T56_teks_antarmuka_di_kode_terjemahannya_lengkap(self):
         """Semua teks tampilan di kode harus punya terjemahan, kecuali nama merek/teknis pada daftar di bawah."""
-        allowed = {"Admin123", "Android", "App Store", "Basic", "C#", "C++", "Cheat sheet", "DEV Community", "Dashboard",
+        allowed = {"Admin123", "Android", "App Store", "Bahasa Indonesia", "Basic", "C#", "C++", "Cheat sheet",
+                   "DEV Community", "Dashboard", "English",
                    "FLET_APP_STORAGE_DATA", "GANTI_PASSWORD", "Ganti ke Bahasa Indonesia", "GitHub", "Google Play",
                    "HAPUS_PENGGUNA", "Instagram", "Java", "JavaScript", "LOGIN_PERAN_SALAH", "Level", "Lifetime", "LinkedIn",
                    "Login", "Logout", "MDN Web Docs", "MySQL", "Password", "Pro Plus", "Python", "RESET_PASSWORD", "React",
