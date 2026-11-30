@@ -241,7 +241,7 @@ def main(page: ft.Page):
         render()
 
     def toggle_language():
-        state["lang"] = i18n.other_language(state["lang"])
+        state["lang"] = i18n.next_language(state["lang"])
         page._ug_lang = state["lang"]
         save_pref("lang", state["lang"])
         render()

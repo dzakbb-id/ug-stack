@@ -1,4 +1,4 @@
-"""Penerjemah teks antarmuka Indonesia <-> Inggris (kamus dua arah + pola untuk teks dinamis).
+"""Penerjemah teks antarmuka Indonesia, Inggris, dan Jepang.
 
 Kode menulis teks dalam bahasa aslinya (sebagian Indonesia, sebagian Inggris). Penerjemah mengubah teks
 ke bahasa pilihan pengguna tepat sebelum ditampilkan, sehingga tidak ada logika program yang perlu diubah.
@@ -6,14 +6,16 @@ Teks yang tidak dikenal dibiarkan apa adanya (tidak pernah menyebabkan error).
 """
 import re
 
-LANGUAGES = ("id", "en")
+LANGUAGES = ("id", "en", "ja")
 DEFAULT_LANG = "id"
 
 _built = False
 _to_en: dict = {}
 _to_id: dict = {}
+_to_ja: dict = {}
 _pat_en: list = []      # [(regex, template_en)]
 _pat_id: list = []      # [(regex, template_id)]
+_pat_ja: list = []      # [(regex, template_ja)]
 _memo: dict = {}
 _MEMO_MAX = 6000
 
@@ -42,11 +44,12 @@ def _add(id_text: str, en_text: str) -> None:
 
 
 def _build() -> None:
-    global _built, _pat_en, _pat_id
+    global _built, _pat_en, _pat_id, _pat_ja
     if _built:
         return
     from content import i18n_content_en as C
     from content.i18n_ui_pairs import UI_PAIRS, UI_PATTERNS
+    from content.i18n_ui_ja import UI_JA_PAIRS, UI_JA_PATTERNS
     from content.languages import INFO, LANGS, ROADMAP
     from content.lessons import LESSONS
     from content.quizzes import CONCEPT_QUIZZES, QUIZZES
@@ -55,6 +58,19 @@ def _build() -> None:
 
     for a, b in UI_PAIRS + UI_PATTERNS:
         _add(a, b)
+    for id_text, en_text, ja_text in UI_JA_PAIRS:
+        if not id_text or not en_text or not ja_text:
+            continue
+        _to_ja.setdefault(id_text, ja_text)
+        _to_ja.setdefault(en_text, ja_text)
+        _to_id.setdefault(ja_text, id_text)
+        _to_en.setdefault(ja_text, en_text)
+    for id_text, en_text, ja_text in UI_JA_PATTERNS:
+        if id_text.count("{}") != en_text.count("{}") or id_text.count("{}") != ja_text.count("{}"):
+            continue
+        _pat_ja.extend(((id_text, ja_text), (en_text, ja_text)))
+        _pat_id.append((ja_text, id_text))
+        _pat_en.append((ja_text, en_text))
     for k, lessons in LESSONS.items():
         for les, (title_en, body_en) in zip(lessons, C.LESSONS_EN[k]):
             _add(les["title"], title_en)
@@ -99,7 +115,7 @@ def _build() -> None:
         for src, dst in sorted(set(pats), key=lambda p: -len(p[0].replace("{}", ""))):   # pola paling spesifik dulu
             out.append((_compile(src), dst))
         return out
-    _pat_en, _pat_id = prep(_pat_en), prep(_pat_id)
+    _pat_en, _pat_id, _pat_ja = prep(_pat_en), prep(_pat_id), prep(_pat_ja)
     _built = True
 
 
@@ -113,7 +129,7 @@ def _fill(template: str, groups: list) -> str:
 
 
 def translate(text, lang: str):
-    """Mengembalikan teks dalam bahasa `lang` ("id"/"en"). Tidak dikenal -> teks asli."""
+    """Mengembalikan teks dalam bahasa `lang` ("id", "en", atau "ja"). Tidak dikenal -> teks asli."""
     if not isinstance(text, str) or not text.strip() or lang not in LANGUAGES:
         return text
     key = (lang, text)
@@ -121,8 +137,12 @@ def translate(text, lang: str):
     if hit is not None:
         return hit
     _build()
-    table, patterns = (_to_en, _pat_en) if lang == "en" else (_to_id, _pat_id)
-    other_table = _to_id if lang == "en" else _to_en
+    if lang == "en":
+        table, patterns, other_table = _to_en, _pat_en, _to_id
+    elif lang == "ja":
+        table, patterns, other_table = _to_ja, _pat_ja, _to_id
+    else:
+        table, patterns, other_table = _to_id, _pat_id, _to_en
     result = table.get(text)
     if result is None and text in other_table:
         result = text
@@ -174,3 +194,12 @@ def translate(text, lang: str):
 
 def other_language(lang: str) -> str:
     return "en" if lang == "id" else "id"
+
+
+def next_language(lang: str) -> str:
+    """Pilih bahasa aplikasi berikutnya sesuai urutan LANGUAGES."""
+    try:
+        index = LANGUAGES.index(lang)
+    except ValueError:
+        index = -1
+    return LANGUAGES[(index + 1) % len(LANGUAGES)]

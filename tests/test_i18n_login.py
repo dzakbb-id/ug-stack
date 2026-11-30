@@ -1,4 +1,4 @@
-"""Pengujian: terjemahan Indonesia/Inggris (kamus, pola, pohon kontrol) dan login berdasarkan peran."""
+"""Pengujian terjemahan Indonesia/Inggris/Jepang (kamus, pola, pohon kontrol) dan login peran."""
 import ast
 import glob
 import os
@@ -25,11 +25,24 @@ class TestTerjemahan(unittest.TestCase):
         self.assertEqual(translate("Halo, 12345678 👋", "en"), "Hello, 12345678 👋")
         self.assertEqual(translate("Paket: Pro Plus  •  Kursus: belum ada", "en"), "Plan: Pro Plus  •  Courses: none yet")
         self.assertEqual(translate("Python Tutorial", "id"), "Tutorial Python")
+        self.assertEqual(translate("Beranda", "ja"), "ホーム")
+        self.assertEqual(translate("Home", "ja"), "ホーム")
+        self.assertEqual(translate("Pelajaran 2 dari 4", "ja"), "第2回（全4回）のレッスン")
+        self.assertEqual(translate("Lesson 2 of 4", "ja"), "第2回（全4回）のレッスン")
+        self.assertEqual(translate("第2回（全4回）のレッスン", "id"), "Pelajaran 2 dari 4")
+        self.assertEqual(translate("第2回（全4回）のレッスン", "en"), "Lesson 2 of 4")
+        self.assertEqual(translate("🌐 ID", "ja"), "🌐 JA")
+        self.assertEqual(translate("ホーム", "id"), "Beranda")
+        self.assertEqual(translate("ホーム", "en"), "Home")
         self.assertEqual(translate("Teks yang tidak dikenal", "en"), "Teks yang tidak dikenal")       # tidak error
+        self.assertEqual(translate("Unmapped text", "ja"), "Unmapped text")
         self.assertEqual(translate("", "en"), "")
         self.assertIsNone(translate(None, "en"))
         self.assertEqual(translate("Beranda", "xx"), "Beranda")                                        # bahasa tak dikenal
         self.assertEqual(i18n.other_language("id"), "en")
+        self.assertEqual(i18n.next_language("id"), "en")
+        self.assertEqual(i18n.next_language("en"), "ja")
+        self.assertEqual(i18n.next_language("ja"), "id")
 
     def test_T54_seluruh_materi_punya_terjemahan_dan_bisa_dikembalikan(self):
         for k, lessons in LESSONS.items():
@@ -72,6 +85,10 @@ class TestTerjemahan(unittest.TestCase):
         self.assertEqual([o.key for o in dd.options], ["Semua", "Python"])                       # kunci data tetap
         self.assertEqual(dd.value, "Semua")
         self.assertEqual(c[4].value, "print('Pengenalan HTML')")                                 # kode tidak ikut berubah
+        translate_tree(tree, "ja")
+        self.assertEqual(c[0].value, "練習問題とクイズ")
+        self.assertEqual(c[1].content.text, "保存")
+        self.assertEqual(tf.label, "パスワード")
         translate_tree(tree, "id")                                                               # kembali ke Indonesia
         self.assertEqual(c[0].value, "Latihan dan Quiz")
         self.assertEqual(c[1].content.text, "Simpan")
