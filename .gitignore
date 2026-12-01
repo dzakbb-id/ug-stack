@@ -12,3 +12,7 @@ data/backups/
 
 # kunci rahasia login admin (jangan diunggah)
 admin_key.txt
+
+# local AI skills & repomix
+.skills/
+repomix-output.xml
