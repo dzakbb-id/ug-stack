@@ -717,4 +717,5 @@ UI_PATTERNS = [
     ("✅ Reset Password Disetujui (Berlaku {} Menit)", "✅ Password Reset Approved (Valid {} Minutes)"),
     ("🔐 Reset Password UGStack (Berlaku {} Menit)", "🔐 UGStack Password Reset (Valid {} Minutes)"),
     ("dikirim ke {} (berlaku {}m)", "sent to {} (valid {}m)"),
+    ("id {}", "ID {}"),
 ]

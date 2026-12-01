@@ -179,6 +179,7 @@ class TestEndToEndUI(unittest.TestCase):
             language_item = next(item for item in language_menu.items if item.text == "日本語")
             language_item.on_click(DummyEvent(language_item))
             self.assertEqual(page._ug_lang, "ja")
+            self.assertEqual(page.client_storage.get("ugstack_pref_lang"), "ja")
             language_menu = next(
                 c for c in walk_controls(page.appbar)
                 if type(c).__name__ == "PopupMenuButton"
