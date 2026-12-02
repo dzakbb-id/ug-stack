@@ -22,7 +22,7 @@ from services import auth, modules as svc, progress, reports
 from services.roles import can_manage_content, is_admin
 from services.storage import StorageError
 from services.validators import BAHASA, LEVELS
-from views.auth_view import open_change_avatar, open_change_email, open_change_username
+from views.auth_view import open_change_avatar, open_change_username
 
 SORT_OPTIONS = [("judul", "Judul (A-Z)"), ("durasi", "Durasi"), ("level", "Tingkat")]
 
@@ -454,24 +454,16 @@ def get_dashboard_view(
     def on_username():
         open_change_username(page, user, on_done=lambda: on_nav("dashboard") if on_nav else refresh())
 
-    def on_email():
-        open_change_email(page, user, on_done=lambda: on_nav("dashboard") if on_nav else refresh())
-
     sidebar = sidebar_shell(
         brand_title="Dasbor",
         nav_buttons=nav_buttons,
         user=user,
         profile_actions=[
-<<<<<<< HEAD
             *(
                 [ft.TextButton("Ubah Profil", icon=ft.icons.MANAGE_ACCOUNTS_OUTLINED, on_click=lambda e: on_username())]
                 if not is_admin(user)
                 else []
             ),
-=======
-            *([ft.TextButton("✏️ Ubah Username", on_click=lambda e: on_username())] if not is_admin(user) else []),
-            *([ft.TextButton("📧 Atur Email", on_click=lambda e: on_email())] if not is_admin(user) else []),
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
             ft.TextButton("Ganti password", on_click=lambda e: on_change_password() if on_change_password else None),
             ft.ElevatedButton(
                 "Keluar",

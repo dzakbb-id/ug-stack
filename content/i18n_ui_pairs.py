@@ -898,7 +898,11 @@ UI_PATTERNS = [
     ("Silakan masuk ke UGStack atau gunakan menu Reset Password dalam waktu {} menit.",
      "Please sign in to UGStack or use the Reset Password menu within {} minutes."),
     ("[UGStack] Reset Password Disetujui - Berlaku {} Menit ({})", "[UGStack] Password Reset Approved - Valid {} Minutes ({})"),
-<<<<<<< HEAD
+    ("[UGStack] Tautan Reset Password - Berlaku {} Menit ({})", "[UGStack] Password Reset Link - Valid {} Minutes ({})"),
+    ("✅ Reset Password Disetujui (Berlaku {} Menit)", "✅ Password Reset Approved (Valid {} Minutes)"),
+    ("🔐 Reset Password UGStack (Berlaku {} Menit)", "🔐 UGStack Password Reset (Valid {} Minutes)"),
+    ("dikirim ke {} (berlaku {}m)", "sent to {} (valid {}m)"),
+    ("id {}", "ID {}"),
     # ---- pola baru desain teknis & OTP 6 digit
     ("{}% progres", "{}% progress"),
     ("Pelajari {}", "Learn {}"),
@@ -930,11 +934,4 @@ UI_PATTERNS = [
      "OTP code generated, but SMTP email delivery to {} failed. Check SMTP settings and try resending."),
     ("Kode OTP salah. Sisa percobaan: {}.", "Wrong OTP code. Attempts left: {}."),
     ("sisa percobaan {}", "attempts left {}"),
-=======
-    ("[UGStack] Tautan Reset Password - Berlaku {} Menit ({})", "[UGStack] Password Reset Link - Valid {} Minutes ({})"),
-    ("✅ Reset Password Disetujui (Berlaku {} Menit)", "✅ Password Reset Approved (Valid {} Minutes)"),
-    ("🔐 Reset Password UGStack (Berlaku {} Menit)", "🔐 UGStack Password Reset (Valid {} Minutes)"),
-    ("dikirim ke {} (berlaku {}m)", "sent to {} (valid {}m)"),
-    ("id {}", "ID {}"),
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
 ]

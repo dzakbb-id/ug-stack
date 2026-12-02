@@ -80,15 +80,25 @@ class TestSesi(Base):
 
 class TestVercel(Base):
     def test_T73_main_py_mengekspor_app_tingkat_atas(self):
-        """Vercel butuh variabel tingkat atas `app` di main.py (kesalahan PYTHON_ENTRYPOINT_NOT_FOUND)."""
+        """Vercel butuh variabel tingkat atas `app = FastAPI(...)` di main.py."""
+        from fastapi import FastAPI
+        import main
+
         with open(os.path.join(ROOT, "main.py"), encoding="utf-8") as f:
             tree = ast.parse(f.read())
-        names = [t.id for n in tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)]
-        self.assertIn("app", names)
+        app_assigns = [
+            n for n in tree.body
+            if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "app" for t in n.targets)
+        ]
+        self.assertEqual(len(app_assigns), 1)
+        self.assertIsInstance(app_assigns[0].value, ast.Call)
+        self.assertIsInstance(app_assigns[0].value.func, ast.Name)
+        self.assertEqual(app_assigns[0].value.func.id, "FastAPI")
         funcs = [n.name for n in tree.body if isinstance(n, ast.FunctionDef)]
         self.assertIn("_make_asgi_app", funcs)
         self.assertIn("main", funcs)
         self.assertLess(funcs.index("main"), funcs.index("_make_asgi_app"))        # app dibuat setelah main didefinisikan
+        self.assertIsInstance(main.app, FastAPI)
 
     def test_T74_berkas_penyiapan_vercel(self):
         with open(os.path.join(ROOT, "requirements.txt"), encoding="utf-8") as f:

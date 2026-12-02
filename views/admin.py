@@ -576,59 +576,6 @@ def _tab_users(page, user, mobile, refresh):
                 _close(page)
                 page.show_snack(msg)
                 refresh()
-<<<<<<< HEAD
-=======
-            _dialog(page, "Hapus pengguna?", ft.Text(f"Akun {name} beserta progres, skor, dan langganannya dihapus permanen."),
-                    [ft.TextButton("Batal", on_click=lambda e2: _close(page)),
-                     ft.ElevatedButton("Hapus", bgcolor="#E53935", color=ft.colors.WHITE, on_click=go)])
-
-        is_self = name.lower() == user["username"].lower()
-        disp_user = f"{u['full_name']} ({name})" if u.get("full_name") and u["full_name"].lower() != name.lower() else (u.get("full_name") or name)
-        rows.append(glass_card(ft.Column([
-            ft.Row([
-                user_avatar_badge(u.get("full_name") or name, u.get("avatar", ""), size=34),
-                ft.Text(disp_user, size=16, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
-                chip(u["role"].upper()),
-                *([chip(u["npm"])] if u.get("npm") else []),
-                *([chip("wajib ganti password")] if u["must_change"] else []),
-                ft.Text(f"sejak {u['created_at']}", size=12, color=TEXT_MUTED),
-            ], wrap=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([
-                ft.Dropdown(label="Peran", value=u["role"], width=170, bgcolor=BG_CARD_ALT, color=TEXT_PRIMARY,
-                            border_color=BORDER_SUBTLE, border_radius=8, on_change=change_role,
-                            options=[ft.dropdown.Option(r, r) for r in ROLES]),
-                _dark_outlined_btn("Atur ulang password", reset),
-                _dark_outlined_btn("Hapus", delete, disabled=is_self),
-            ], wrap=True, spacing=8, run_spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-        ], spacing=10), padding=16))
-
-    reset_reqs = auth.list_password_resets(user)
-    reset_cards = []
-    for req in reset_reqs:
-        req_id = req.get("id")
-        req_status = req.get("status")
-        is_done = req_status in ("selesai", "terkirim")
-
-        def resolve_req(e, rid=req_id):
-            ok, msg, res = auth.resolve_password_reset(user, rid)
-            if not ok:
-                page.show_snack(msg)
-                return
-            temp_pw = res.get("temp_password", "")
-            reply_url = res.get("reply_mailto", "")
-            try:
-                page.set_clipboard(temp_pw)
-            except Exception:
-                pass
-            page.show_snack(f"{msg} Password sementara: {temp_pw}")
-
-            def _launch_reply(ev=None, u=reply_url):
-                try:
-                    if hasattr(page, "launch_url"):
-                        page.launch_url(u)
-                except Exception:
-                    pass
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
 
             _dialog(
                 page,
@@ -640,7 +587,6 @@ def _tab_users(page, user, mobile, refresh):
                 ],
             )
 
-<<<<<<< HEAD
         is_self = name.lower() == user["username"].lower()
         disp_user = (
             f"{u['full_name']} ({name})"
@@ -648,11 +594,6 @@ def _tab_users(page, user, mobile, refresh):
             else (u.get("full_name") or name)
         )
         rows.append(
-=======
-        status_label = "SELESAI" if req_status == "selesai" else ("EMAIL TERKIRIM" if req_status == "terkirim" else "MENUNGGU")
-        status_chip = chip(status_label)
-        reset_cards.append(
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
             glass_card(
                 ft.Column(
                     [
@@ -672,7 +613,6 @@ def _tab_users(page, user, mobile, refresh):
                         ),
                         ft.Row(
                             [
-<<<<<<< HEAD
                                 ft.Dropdown(
                                     label="Peran",
                                     value=u["role"],
@@ -691,9 +631,6 @@ def _tab_users(page, user, mobile, refresh):
                                 ),
                                 _dark_outlined_btn("Atur ulang password", reset),
                                 _dark_outlined_btn("Hapus", delete, disabled=is_self),
-=======
-                                _dark_outlined_btn("✅ Setuju — Proses & Reset Password (5 Menit)", resolve_req, disabled=is_done),
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
                             ],
                             wrap=True,
                             spacing=8,

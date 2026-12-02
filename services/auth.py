@@ -3,7 +3,6 @@ import csv
 from email.message import EmailMessage
 import hashlib
 import hmac
-import html as _html
 import io
 import os
 import secrets
@@ -31,16 +30,10 @@ LOCK_SECONDS = 30
 USERS_FILE = "users.json"
 LOCK_FILE = "lockouts.json"
 RESET_REQUESTS_FILE = "password_resets.json"
-<<<<<<< HEAD
 OTP_EXPIRY_MINUTES = 5
 OTP_EXPIRY_SECONDS = OTP_EXPIRY_MINUTES * 60
 OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_COOLDOWN_SECONDS = 60
-=======
-SUPPORT_EMAIL = "zetheron.id@gmail.com"
-RESET_EXPIRY_MINUTES = 5
-RESET_EXPIRY_SECONDS = RESET_EXPIRY_MINUTES * 60
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
 RESERVED_USERNAMES = {"admin", "ugstack_admin_utama", "bot_ugstack"}
 MAX_BATCH = 100
 DEFAULT_ADMIN_PASSWORD = "Admin123"
@@ -67,13 +60,8 @@ def _new_user(username, password, role, must_change=False, npm="", full_name="",
         u["npm"] = npm
     if full_name:
         u["full_name"] = full_name
-<<<<<<< HEAD
     if email:
         u["email"] = email.strip().lower()
-=======
-    if (email or "").strip():
-        u["email"] = email.strip()
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     return u
 
 
@@ -184,7 +172,6 @@ def _clear_user_locks(*keys: str) -> None:
             _save_locks(locks)
 
 
-<<<<<<< HEAD
 def register(
     username: str,
     password: str,
@@ -194,20 +181,11 @@ def register(
     require_identity: bool = False,
     email: str = None,
 ):
-=======
-# ------------------------------------------------------------------ registrasi dan login
-def register(username: str, password: str, confirm: str, npm: str = None, full_name: str = None,
-             require_identity: bool = False, email: str = None):
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     if not settings.registration_open():
         return False, "Pendaftaran mandiri sedang ditutup. Hubungi admin untuk dibuatkan akun."
     clean_name = " ".join((full_name or "").strip().split())
     clean_npm = (npm or "").strip()
-<<<<<<< HEAD
     clean_email = (email or "").strip().lower()
-=======
-    clean_email = (email or "").strip()
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     if require_identity:
         if not clean_name or not clean_npm:
             return False, "Nama lengkap dan NPM mahasiswa wajib diisi."
@@ -229,10 +207,6 @@ def register(username: str, password: str, confirm: str, npm: str = None, full_n
         return False, msg
     if password != confirm:
         return False, "Konfirmasi password tidak sama."
-    if clean_email:
-        ok_e, msg_e = validate_email(clean_email)
-        if not ok_e:
-            return False, msg_e
     if clean_npm and not require_identity:
         ok_npm, msg_npm = validate_username(clean_npm)
         if not ok_npm:
@@ -250,7 +224,6 @@ def register(username: str, password: str, confirm: str, npm: str = None, full_n
             users = storage.load_json(USERS_FILE, [])
             if _find(users, username.strip()) or (clean_npm and _find(users, clean_npm)):
                 return False, "Username sudah dipakai."
-<<<<<<< HEAD
             if clean_email and _find_by_email(users, clean_email):
                 return False, "Email sudah terdaftar pada akun lain."
             users.append(
@@ -263,10 +236,6 @@ def register(username: str, password: str, confirm: str, npm: str = None, full_n
                     email=clean_email,
                 )
             )
-=======
-            users.append(_new_user(username.strip(), password, "mahasiswa", npm=clean_npm,
-                                   full_name=clean_name, email=clean_email))
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
             storage.save_json(USERS_FILE, users)
     except StorageError as e:
         return False, str(e)
@@ -348,17 +317,8 @@ def login(
         if urec["locked_until"] > now:
             return False, f"Akun terkunci sementara. Coba lagi dalam {int(urec['locked_until'] - now) + 1} detik.", None
     if _verify(user, password):
-<<<<<<< HEAD
         _clear_user_locks(key, user["username"], str(user.get("npm") or ""), str(user.get("email") or ""))
         if user["role"] == "admin" and not allow_admin:
-=======
-        exp_ts = user.get("reset_expires_at")
-        if exp_ts and user.get("must_change") and now > float(exp_ts):
-            audit.log(user["username"], "LOGIN_RESET_KEDALUWARSA")
-            return False, "Password reset sudah kedaluwarsa (batas waktu 5 menit telah habis). Silakan ajukan lupa password kembali.", None
-        _clear_user_locks(key, user["username"], str(user.get("npm") or ""))
-        if user["role"] == "admin" and not allow_admin:            # admin hanya lewat kode khusus / master password
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
             audit.log(user["username"], "LOGIN_ADMIN_DITOLAK", "admin mencoba login dengan password")
             return False, "Akun ini tidak dapat masuk dengan password. Gunakan jalur login khusus admin.", None
         if expected_role and user["role"] != expected_role:
@@ -629,7 +589,6 @@ def change_username(old_username: str, new_username: str, new_full_name: str = N
 def list_users(actor):
     if not is_admin(actor):
         return []
-<<<<<<< HEAD
     return [
         {
             "username": u["username"],
@@ -643,13 +602,6 @@ def list_users(actor):
         }
         for u in storage.load_json(USERS_FILE, [])
     ]
-=======
-    return [{"username": u["username"], "role": u["role"], "created_at": u["created_at"][:10],
-             "must_change": bool(u.get("must_change")), "avatar": u.get("avatar", ""),
-             "npm": u.get("npm", ""), "full_name": u.get("full_name", ""),
-             "email": u.get("email", "")}
-            for u in storage.load_json(USERS_FILE, [])]
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
 
 
 def _count_admins(users) -> int:
@@ -786,11 +738,6 @@ def create_user(actor, username: str, role: str, temp_password: str = None, emai
         return False, msg, None
     if username.strip().lower() in RESERVED_USERNAMES and role != "admin":
         return False, "Username sudah dipakai.", None
-    clean_email = (email or "").strip()
-    if clean_email:
-        ok_e, msg_e = validate_email(clean_email)
-        if not ok_e:
-            return False, msg_e, None
     password = (temp_password or "").strip() or generate_password()
     ok, msg = validate_password(password)
     if not ok:
@@ -805,11 +752,8 @@ def create_user(actor, username: str, role: str, temp_password: str = None, emai
             users = storage.load_json(USERS_FILE, [])
             if _find(users, username.strip()):
                 return False, "Username sudah dipakai.", None
-<<<<<<< HEAD
             if clean_email and _find_by_email(users, clean_email):
                 return False, "Email sudah terdaftar pada akun lain.", None
-=======
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
             users.append(_new_user(username.strip(), password, role, must_change=True, email=clean_email))
             storage.save_json(USERS_FILE, users)
     except StorageError as e:
@@ -969,41 +913,9 @@ def set_avatar(username: str, avatar_data: str) -> tuple[bool, str]:
     return True, ("Foto profil berhasil diperbarui." if clean else "Foto profil dihapus.")
 
 
-<<<<<<< HEAD
 def _hash_otp(otp_code: str, salt_hex: str) -> str:
     key_bytes = bytes.fromhex(salt_hex) if salt_hex else b"ugstack-otp-salt"
     return hmac.new(key_bytes, otp_code.strip().encode("utf-8"), hashlib.sha256).hexdigest()
-=======
-def set_email(username: str, email: str) -> tuple[bool, str]:
-    """Simpan email aktif pengguna untuk menerima tautan & kode reset password (berlaku 5 menit)."""
-    target = (username or "").strip()
-    if not target:
-        return False, "Pengguna tidak ditemukan."
-    clean_email = (email or "").strip()
-    ok_e, msg_e = validate_email(clean_email)
-    if not ok_e:
-        return False, msg_e
-    try:
-        with storage.LOCK:
-            users = storage.load_json(USERS_FILE, [])
-            user = _find(users, target)
-            if user is None:
-                return False, "Pengguna tidak ditemukan."
-            actual_uname = user["username"]
-            user["email"] = clean_email
-            storage.save_json(USERS_FILE, users)
-    except StorageError as e:
-        return False, str(e)
-    audit.log(actual_uname, "UBAH_EMAIL", clean_email)
-    return True, "Email berhasil diperbarui."
-
-
-# ------------------------------------------------------------------ lupa password (email ke zetheron.id@gmail.com)
-def _make_approve_token(req_id: int, identifier: str, email: str) -> str:
-    secret = str(admin_code.get_secret() or admin_code.ensure_secret() or "ugstack-reset-secret-2026")
-    msg = f"approve:{int(req_id)}:{(identifier or '').strip().lower()}:{(email or '').strip().lower()}"
-    return hmac.new(secret.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
 
 
 def _send_otp_email(to_email: str, display_name: str, otp_code: str) -> tuple[bool, str]:
@@ -1018,7 +930,6 @@ def _send_otp_email(to_email: str, display_name: str, otp_code: str) -> tuple[bo
     if not (smtp_host and smtp_user and smtp_pass):
         return False, "smtp_belum_diatur"
 
-<<<<<<< HEAD
     subject = "[UG-Stack] Kode OTP Reset Password (5 Menit)"
     plain_body = (
         f"Halo {display_name},\n\n"
@@ -1038,147 +949,6 @@ def _send_otp_email(to_email: str, display_name: str, otp_code: str) -> tuple[bo
         f"{otp_code}\n</div>\n"
         f"<p style='margin:16px 0 0 0;font-size:12px;color:#475569;'>Masa berlaku: {OTP_EXPIRY_MINUTES} menit "
         "(300 detik). Jangan bagikan kode ini kepada siapa pun.</p>\n</div>"
-=======
-_CACHED_LAN_IP: str | None = None
-
-
-def _detect_base_url() -> str:
-    global _CACHED_LAN_IP
-    for env_key in ("UG_APP_URL", "RENDER_EXTERNAL_URL"):
-        val = (os.getenv(env_key) or "").strip().rstrip("/")
-        if val:
-            return val if val.startswith(("http://", "https://")) else f"https://{val}"
-    vercel_url = (os.getenv("VERCEL_URL") or "").strip().rstrip("/")
-    if vercel_url:
-        return f"https://{vercel_url}"
-    port = (os.getenv("PORT") or "8550").strip()
-    if _CACHED_LAN_IP is None:
-        try:
-            import socket
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-                s.settimeout(0.2)
-                s.connect(("8.8.8.8", 80))
-                lan_ip = s.getsockname()[0]
-                _CACHED_LAN_IP = lan_ip if (lan_ip and not lan_ip.startswith("127.")) else ""
-        except Exception:
-            _CACHED_LAN_IP = ""
-    if _CACHED_LAN_IP:
-        return f"http://{_CACHED_LAN_IP}:{port}"
-    return f"http://127.0.0.1:{port}"
-
-
-def build_approve_url(record: dict) -> str:
-    base_url = _detect_base_url()
-    req_id = int(record.get("id", 0))
-    tok = record.get("approve_token") or _make_approve_token(req_id, str(record.get("identifier", "")), str(record.get("email", "")))
-    params = urllib.parse.urlencode({"id": str(req_id), "token": tok})
-    return f"{base_url}/api/reset-approve?{params}"
-
-
-def build_user_reset_url(username: str, reset_token: str) -> str:
-    """Bangun tautan halaman reset password (berlaku 5 menit) yang dikirim ke email pengguna."""
-    base_url = _detect_base_url()
-    params = urllib.parse.urlencode({"user": (username or "").strip(), "token": (reset_token or "").strip()})
-    return f"{base_url}/api/reset-password?{params}"
-
-
-def build_reset_mailto(record: dict) -> str:
-    """Bangun tautan mailto: ke zetheron.id@gmail.com berisi detail permintaan reset password & tautan Setuju."""
-    to_addr = record.get("to_email") or SUPPORT_EMAIL
-    role_label = "Dosen" if record.get("role") == "dosen" else "Mahasiswa"
-    approve_url = record.get("approve_url") or build_approve_url(record)
-    subject = f"[UGStack Lupa Password] {role_label} - {record.get('identifier', '')}"
-    body_lines = [
-        f"Permintaan Reset Password UGStack (#{record.get('id', '-')})",
-        f"Peran       : {role_label}",
-        f"Identitas   : {record.get('identifier', '-')}",
-        f"Nama Lengkap: {record.get('full_name') or '-'}",
-        f"Email Balasan: {record.get('email', '-')}",
-        f"Keterangan  : {record.get('reason') or '-'}",
-        f"Waktu       : {record.get('created_at', '-')}",
-        "",
-        f"Klik Setuju (Kirim Email Reset Password 5 Menit ke {record.get('email', '-')}):",
-        approve_url,
-    ]
-    params = urllib.parse.urlencode({"subject": subject, "body": "\n".join(body_lines)}, quote_via=urllib.parse.quote)
-    return f"mailto:{to_addr}?{params}"
-
-
-def build_reset_gmail_url(record: dict) -> str:
-    """Bangun tautan Gmail Web Compose langsung ke zetheron.id@gmail.com berisi tautan Setuju."""
-    to_addr = record.get("to_email") or SUPPORT_EMAIL
-    role_label = "Dosen" if record.get("role") == "dosen" else "Mahasiswa"
-    approve_url = record.get("approve_url") or build_approve_url(record)
-    subject = f"[UGStack Lupa Password] {role_label} - {record.get('identifier', '')}"
-    body_lines = [
-        f"Permintaan Reset Password UGStack (#{record.get('id', '-')})",
-        f"Peran       : {role_label}",
-        f"Identitas   : {record.get('identifier', '-')}",
-        f"Nama Lengkap: {record.get('full_name') or '-'}",
-        f"Email Balasan: {record.get('email', '-')}",
-        f"Keterangan  : {record.get('reason') or '-'}",
-        f"Waktu       : {record.get('created_at', '-')}",
-        "",
-        f"Klik Setuju (Kirim Email Reset Password 5 Menit ke {record.get('email', '-')}):",
-        approve_url,
-    ]
-    params = urllib.parse.urlencode(
-        {"view": "cm", "fs": "1", "to": to_addr, "su": subject, "body": "\n".join(body_lines)},
-        quote_via=urllib.parse.quote,
-    )
-    return f"https://mail.google.com/mail/?{params}"
-
-
-def build_reply_mailto(record: dict, temp_password: str) -> str:
-    """Bangun tautan mailto: untuk membalas pengguna dengan password reset yang berlaku 5 menit."""
-    target_email = (record.get("email") or "").strip() or SUPPORT_EMAIL
-    subject = f"[UGStack] Reset Password Disetujui - Berlaku {RESET_EXPIRY_MINUTES} Menit ({record.get('identifier', '')})"
-    reset_url = record.get("reset_url") or (
-        build_user_reset_url(record.get("matched_username") or record.get("identifier", ""), record.get("reset_token", ""))
-        if record.get("reset_token") else ""
-    )
-    body_lines = [
-        f"Halo {record.get('full_name') or record.get('identifier', '')},",
-        "",
-        f"Permintaan lupa password Anda di UGStack telah disetujui oleh {SUPPORT_EMAIL}.",
-        f"Username / NPM    : {record.get('matched_username') or record.get('identifier', '')}",
-        f"Password Sementara: {temp_password}",
-        f"Kode Reset        : {record.get('reset_token') or temp_password}",
-        *([f"Tautan Reset      : {reset_url}"] if reset_url else []),
-        f"Masa Berlaku      : {RESET_EXPIRY_MINUTES} menit sejak email ini dikirim",
-        "",
-        f"Silakan masuk ke UGStack atau gunakan menu Reset Password dalam waktu {RESET_EXPIRY_MINUTES} menit.",
-        f"Tim Dukungan UGStack ({SUPPORT_EMAIL})",
-    ]
-    params = urllib.parse.urlencode({"subject": subject, "body": "\n".join(body_lines)}, quote_via=urllib.parse.quote)
-    return f"mailto:{target_email}?{params}"
-
-
-def build_reply_gmail_url(record: dict, temp_password: str) -> str:
-    """Bangun tautan Gmail Web Compose untuk membalas pengguna dengan password reset 5 menit."""
-    target_email = (record.get("email") or "").strip() or SUPPORT_EMAIL
-    subject = f"[UGStack] Reset Password Disetujui - Berlaku {RESET_EXPIRY_MINUTES} Menit ({record.get('identifier', '')})"
-    reset_url = record.get("reset_url") or (
-        build_user_reset_url(record.get("matched_username") or record.get("identifier", ""), record.get("reset_token", ""))
-        if record.get("reset_token") else ""
-    )
-    body_lines = [
-        f"Halo {record.get('full_name') or record.get('identifier', '')},",
-        "",
-        f"Permintaan lupa password Anda di UGStack telah disetujui oleh {SUPPORT_EMAIL}.",
-        f"Username / NPM    : {record.get('matched_username') or record.get('identifier', '')}",
-        f"Password Sementara: {temp_password}",
-        f"Kode Reset        : {record.get('reset_token') or temp_password}",
-        *([f"Tautan Reset      : {reset_url}"] if reset_url else []),
-        f"Masa Berlaku      : {RESET_EXPIRY_MINUTES} menit sejak email ini dikirim",
-        "",
-        f"Silakan masuk ke UGStack atau gunakan menu Reset Password dalam waktu {RESET_EXPIRY_MINUTES} menit.",
-        f"Tim Dukungan UGStack ({SUPPORT_EMAIL})",
-    ]
-    params = urllib.parse.urlencode(
-        {"view": "cm", "fs": "1", "to": target_email, "su": subject, "body": "\n".join(body_lines)},
-        quote_via=urllib.parse.quote,
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     )
     try:
         msg = EmailMessage()
@@ -1203,232 +973,9 @@ def build_reply_gmail_url(record: dict, temp_password: str) -> str:
         return False, "smtp_gagal"
 
 
-<<<<<<< HEAD
 def request_password_otp(email: str, now: float = None) -> tuple[bool, str, dict | None]:
     """Hasilkan dan kirim kode OTP 6 digit (berlaku 5 menit) ke email terdaftar milik mahasiswa/dosen."""
     clean_email = (email or "").strip().lower()
-=======
-def _send_email_to_support(
-    subject: str,
-    body: str,
-    reply_to: str = "",
-    to_email: str = SUPPORT_EMAIL,
-    html_body: str = "",
-    approve_url: str = "",
-) -> tuple[bool, str]:
-    """Kirim email ke zetheron.id@gmail.com atau ke email pemohon melalui SMTP, webhook, atau FormSubmit relay."""
-    import sys as _sys
-
-    saved_smtp = settings.get_smtp_config()
-    smtp_host = (os.getenv("UG_SMTP_HOST") or saved_smtp.get("smtp_host") or "smtp.gmail.com").strip()
-    smtp_user = (os.getenv("UG_SMTP_USER") or saved_smtp.get("smtp_user") or SUPPORT_EMAIL).strip()
-    smtp_pass = (os.getenv("UG_SMTP_PASSWORD") or os.getenv("GMAIL_APP_PASSWORD") or saved_smtp.get("smtp_password") or "").replace(" ", "").strip()
-    smtp_port = int(os.getenv("UG_SMTP_PORT") or saved_smtp.get("smtp_port") or 465)
-    smtp_from = (os.getenv("UG_SMTP_FROM") or smtp_user or SUPPORT_EMAIL).strip()
-
-    if smtp_host and smtp_user and smtp_pass:
-        try:
-            msg = EmailMessage()
-            msg["Subject"] = subject
-            msg["From"] = smtp_from
-            msg["To"] = to_email
-            if reply_to:
-                msg["Reply-To"] = reply_to
-            msg.set_content(body)
-            if html_body:
-                msg.add_alternative(html_body, subtype="html")
-            context = ssl.create_default_context()
-            if smtp_port == 465:
-                with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=8, context=context) as server:
-                    server.login(smtp_user, smtp_pass)
-                    server.send_message(msg)
-            else:
-                with smtplib.SMTP(smtp_host, smtp_port, timeout=8) as server:
-                    server.ehlo()
-                    server.starttls(context=context)
-                    server.login(smtp_user, smtp_pass)
-                    server.send_message(msg)
-            return True, "smtp"
-        except Exception as exc:
-            return False, f"smtp_error:{exc}"
-
-    webhook_url = (os.getenv("UG_EMAIL_WEBHOOK_URL") or "").strip()
-    if webhook_url:
-        try:
-            payload = json.dumps({
-                "to": to_email,
-                "reply_to": reply_to,
-                "subject": subject,
-                "body": body,
-                "html_body": html_body,
-                "approve_url": approve_url,
-            }).encode("utf-8")
-            req = urllib.request.Request(
-                webhook_url,
-                data=payload,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                if 200 <= getattr(resp, "status", 200) < 300:
-                    return True, "webhook"
-        except Exception as exc:
-            return False, f"webhook_error:{exc}"
-
-    # Relay otomatis via FormSubmit AJAX hanya ke SUPPORT_EMAIL ketika dijalankan di luar unit test (atau bila UG_ENABLE_FORMSUBMIT=1)
-    if (
-        ("unittest" not in _sys.modules or os.getenv("UG_ENABLE_FORMSUBMIT") == "1")
-        and to_email
-        and to_email.strip().lower() == SUPPORT_EMAIL.lower()
-    ):
-        try:
-            fs_url = f"https://formsubmit.co/ajax/{to_email}"
-            fs_data = {
-                "_subject": subject,
-                "_replyto": reply_to or SUPPORT_EMAIL,
-                "email": reply_to or SUPPORT_EMAIL,
-                "message": body,
-                "_captcha": "false",
-                "_template": "table",
-            }
-            if approve_url:
-                fs_data["TOMBOL_SETUJU_RESET_5_MENIT"] = approve_url
-            fs_payload = json.dumps(fs_data).encode("utf-8")
-            fs_req = urllib.request.Request(
-                fs_url,
-                data=fs_payload,
-                headers={
-                    "Content-Type": "application/json",
-                    "Accept": "application/json",
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) UGStack/8.0",
-                    "Origin": "https://ugstack.vercel.app",
-                    "Referer": "https://ugstack.vercel.app/",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(fs_req, timeout=6) as resp:
-                raw = resp.read().decode("utf-8", errors="ignore")
-                if 200 <= getattr(resp, "status", 200) < 300 and '"success"' in raw.lower():
-                    return True, "formsubmit"
-        except Exception:
-            pass
-
-    return False, "antrean_lokal"
-
-
-def _send_user_reset_email(
-    target_email: str,
-    display_name: str,
-    username: str,
-    reset_token: str,
-    expires_at: float,
-    temp_password: str = "",
-    approved_by_support: bool = False,
-) -> tuple[bool, str, str]:
-    """Kirim email reset password (berlaku 5 menit) berisi tautan langsung dan kode reset ke email user."""
-    reset_url = build_user_reset_url(username, reset_token)
-    exp_str = datetime.fromtimestamp(expires_at).strftime("%H:%M:%S")
-    safe_name = _html.escape(display_name or username)
-    safe_uname = _html.escape(username)
-    safe_tok = _html.escape(reset_token)
-    safe_url = _html.escape(reset_url, quote=True)
-
-    if approved_by_support and temp_password:
-        subj = f"[UGStack] Reset Password Disetujui - Berlaku {RESET_EXPIRY_MINUTES} Menit ({username})"
-        intro_text = f"Permintaan lupa password Anda telah disetujui oleh {SUPPORT_EMAIL}."
-        intro_html = f"<p>Pemilik akun dukungan <b>{_html.escape(SUPPORT_EMAIL)}</b> telah menyetujui permintaan reset password Anda.</p>"
-        temp_line = f"Password Sementara: {temp_password}\n"
-        temp_html = f"<div style='margin-top:6px;'>Password Sementara: <b style='font-size:16px;color:#04AA6D;'>{_html.escape(temp_password)}</b></div>"
-        heading = f"✅ Reset Password Disetujui (Berlaku {RESET_EXPIRY_MINUTES} Menit)"
-    else:
-        subj = f"[UGStack] Tautan Reset Password - Berlaku {RESET_EXPIRY_MINUTES} Menit ({username})"
-        intro_text = "Kami menerima permintaan reset password untuk akun UGStack Anda."
-        intro_html = "<p>Kami menerima permintaan reset password untuk akun UGStack Anda.</p>"
-        temp_line = ""
-        temp_html = ""
-        heading = f"🔐 Reset Password UGStack (Berlaku {RESET_EXPIRY_MINUTES} Menit)"
-
-    body = (
-        f"Halo {display_name or username},\n\n"
-        f"{intro_text}\n"
-        f"Username / NPM    : {username}\n"
-        f"{temp_line}"
-        f"Kode Reset        : {reset_token}\n"
-        f"Tautan Reset      : {reset_url}\n"
-        f"Masa Berlaku      : {RESET_EXPIRY_MINUTES} menit (hingga pukul {exp_str})\n\n"
-        f"Buka tautan di atas atau masukkan Kode Reset pada menu Reset Password di UGStack sebelum {RESET_EXPIRY_MINUTES} menit berakhir.\n"
-        f"Dukungan UGStack ({SUPPORT_EMAIL})"
-    )
-    html_body = (
-        f"<div style='font-family:Arial,sans-serif;max-width:560px;padding:20px;border:1px solid #10b981;border-radius:12px;'>"
-        f"<h2 style='margin-top:0;color:#047857;'>{heading}</h2>"
-        f"<p>Halo <b>{safe_name}</b>,</p>"
-        f"{intro_html}"
-        f"<div style='background:#f3f4f6;padding:14px;border-radius:8px;margin:16px 0;font-size:14px;'>"
-        f"<div>Username / NPM: <b>{safe_uname}</b></div>"
-        f"{temp_html}"
-        f"<div style='margin-top:6px;'>Kode Reset: <code>{safe_tok}</code></div>"
-        f"<div style='margin-top:6px;color:#b45309;'>⏳ Berlaku selama: <b>{RESET_EXPIRY_MINUTES} menit</b> (hingga {exp_str})</div>"
-        f"</div>"
-        f"<div style='margin:20px 0;'>"
-        f"<a href='{safe_url}' style='display:inline-block;padding:12px 22px;background:#04AA6D;color:#ffffff;"
-        f"text-decoration:none;border-radius:8px;font-weight:bold;font-size:15px;'>"
-        f"🔐 Reset Password Sekarang ({RESET_EXPIRY_MINUTES} Menit)</a>"
-        f"</div>"
-        f"<p style='font-size:13px;color:#374151;'>Segera ubah password Anda sebelum batas waktu {RESET_EXPIRY_MINUTES} menit berakhir. "
-        f"Abaikan email ini jika Anda tidak merasa meminta reset password.</p>"
-        f"</div>"
-    )
-    sent, channel = _send_email_to_support(
-        subj,
-        body,
-        reply_to=SUPPORT_EMAIL,
-        to_email=target_email,
-        html_body=html_body,
-    )
-    return sent, channel, reset_url
-
-
-def request_password_reset(
-    role: str,
-    identifier: str,
-    full_name: str = "",
-    email: str = "",
-    reason: str = "",
-    now: float = None,
-) -> tuple[bool, str, dict | None]:
-    """Ajukan reset password: kirim email langsung (berlaku 5 menit) jika email akun cocok, atau teruskan persetujuan ke zetheron.id@gmail.com."""
-    clean_role = (role or "mahasiswa").strip().lower()
-    if clean_role not in ("mahasiswa", "dosen"):
-        return False, "Peran pemohon harus mahasiswa atau dosen.", None
-
-    clean_id = (identifier or "").strip()
-    clean_name = " ".join((full_name or "").strip().split())
-    clean_email = (email or "").strip()
-    clean_reason = (reason or "").strip()
-
-    if clean_role == "mahasiswa":
-        if not clean_name:
-            return False, "Nama lengkap mahasiswa wajib diisi.", None
-        ok_n, msg_n = validate_full_name(clean_name)
-        if not ok_n:
-            return False, msg_n, None
-        if not clean_id:
-            return False, "NPM atau username mahasiswa wajib diisi.", None
-        if not (validate_npm_value(clean_id)[0] or validate_username(clean_id)[0]):
-            return False, "Format NPM atau username tidak valid.", None
-    else:
-        if not clean_id:
-            return False, "Username dosen wajib diisi.", None
-        ok_u, msg_u = validate_username(clean_id)
-        if not ok_u:
-            return False, msg_u, None
-        if clean_name:
-            ok_n, msg_n = validate_full_name(clean_name)
-            if not ok_n:
-                return False, msg_n, None
-
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     ok_e, msg_e = validate_email(clean_email)
     if not ok_e:
         return False, msg_e, None
@@ -1437,16 +984,6 @@ def request_password_reset(
     now_str = datetime.fromtimestamp(now_ts).isoformat(timespec="seconds")
     expires_at = now_ts + OTP_EXPIRY_SECONDS
 
-<<<<<<< HEAD
-=======
-    now_ts = float(now if now is not None else time.time())
-    now_str = datetime.fromtimestamp(now_ts).isoformat(timespec="seconds")
-    direct_token = ""
-    direct_expires_at = 0.0
-    matched_username = ""
-    matched_fullname = ""
-
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     try:
         with storage.LOCK:
             users = storage.load_json(USERS_FILE, [])
@@ -1456,15 +993,9 @@ def request_password_reset(
             if matched.get("role") == "admin":
                 return False, "Akun admin menggunakan jalur kode putar khusus.", None
 
-            registered_email = str(matched.get("email") or "").strip() if matched else ""
-            is_direct = bool(matched and registered_email and registered_email.lower() == clean_email.lower())
-            matched_username = matched["username"] if matched else ""
-            matched_fullname = clean_name or (matched.get("full_name", "") if matched else "")
-
             requests = storage.load_json(RESET_REQUESTS_FILE, [])
             if not isinstance(requests, list):
                 requests = []
-<<<<<<< HEAD
 
             for r in requests:
                 if (
@@ -1502,53 +1033,6 @@ def request_password_reset(
                 "used": False,
                 "delivery": "pending",
             }
-=======
-            next_id = (max((int(r.get("id", 0)) for r in requests if isinstance(r, dict)), default=0) + 1)
-
-            if is_direct:
-                direct_token = secrets.token_urlsafe(12)
-                direct_expires_at = now_ts + RESET_EXPIRY_SECONDS
-                matched["reset_expires_at"] = direct_expires_at
-                matched["reset_token"] = direct_token
-                storage.save_json(USERS_FILE, users)
-                _clear_user_locks(clean_id, matched_username, str(matched.get("npm") or ""))
-                rec = {
-                    "id": next_id,
-                    "role": clean_role,
-                    "identifier": clean_id,
-                    "matched_username": matched_username,
-                    "account_found": True,
-                    "full_name": matched_fullname,
-                    "email": clean_email,
-                    "reason": clean_reason or "Lupa password akun UGStack",
-                    "to_email": clean_email,
-                    "status": "terkirim",
-                    "auto_sent": True,
-                    "delivery": "antrean_lokal",
-                    "expires_at": direct_expires_at,
-                    "expires_in_minutes": RESET_EXPIRY_MINUTES,
-                    "created_at": now_str,
-                }
-            else:
-                approve_token = _make_approve_token(next_id, clean_id, clean_email)
-                rec = {
-                    "id": next_id,
-                    "role": clean_role,
-                    "identifier": clean_id,
-                    "matched_username": matched_username,
-                    "account_found": bool(matched),
-                    "full_name": matched_fullname,
-                    "email": clean_email,
-                    "reason": clean_reason or "Lupa password akun UGStack",
-                    "to_email": SUPPORT_EMAIL,
-                    "status": "menunggu",
-                    "auto_sent": False,
-                    "delivery": "antrean_lokal",
-                    "approve_token": approve_token,
-                    "created_at": now_str,
-                }
-                rec["approve_url"] = build_approve_url(rec)
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
             requests.append(rec)
             if len(requests) > 200:
                 requests = requests[-200:]
@@ -1556,87 +1040,7 @@ def request_password_reset(
     except StorageError as e:
         return False, str(e), None
 
-<<<<<<< HEAD
     sent, channel = _send_otp_email(clean_email, disp_name, otp_code)
-=======
-    if rec.get("auto_sent"):
-        sent, channel, _ = _send_user_reset_email(
-            target_email=clean_email,
-            display_name=matched_fullname or matched_username,
-            username=matched_username,
-            reset_token=direct_token,
-            expires_at=direct_expires_at,
-        )
-        rec["delivery"] = channel
-        rec["user_email_sent"] = sent
-        rec["user_email_channel"] = channel
-        try:
-            with storage.LOCK:
-                requests = storage.load_json(RESET_REQUESTS_FILE, [])
-                for r in requests:
-                    if isinstance(r, dict) and r.get("id") == rec["id"]:
-                        r["delivery"] = channel
-                        r["user_email_sent"] = sent
-                        r["user_email_channel"] = channel
-                        break
-                storage.save_json(RESET_REQUESTS_FILE, requests)
-        except Exception:
-            pass
-        audit.log(matched_username, "RESET_PASSWORD_EMAIL", f"dikirim ke {clean_email} (berlaku {RESET_EXPIRY_MINUTES}m)")
-        if sent:
-            msg = f"Email reset password (berlaku {RESET_EXPIRY_MINUTES} menit) telah dikirim ke {clean_email}. Cek kotak masuk atau folder spam Anda."
-        else:
-            msg = f"Permintaan reset password (berlaku {RESET_EXPIRY_MINUTES} menit) telah dibuat untuk {clean_email}, namun pengiriman email otomatis belum aktif di server. Hubungi {SUPPORT_EMAIL}."
-        return True, msg, rec
-
-    role_title = "Dosen" if clean_role == "dosen" else "Mahasiswa"
-    approve_url = rec["approve_url"]
-    subject = f"[UGStack Lupa Password #{rec['id']}] {role_title} - {clean_id}"
-    body = (
-        f"Permintaan Reset Password UGStack (#{rec['id']})\n"
-        f"Tujuan      : {SUPPORT_EMAIL}\n"
-        f"Peran       : {role_title}\n"
-        f"Identitas   : {clean_id}\n"
-        f"Akun Cocok  : {rec['matched_username'] or 'Belum ditemukan di daftar pengguna'}\n"
-        f"Nama Lengkap: {rec['full_name'] or '-'}\n"
-        f"Email Kontak: {clean_email}\n"
-        f"Keterangan  : {rec['reason']}\n"
-        f"Waktu       : {now_str}\n\n"
-        f"KLIK TOMBOL / TAUTAN SETUJU DI BAWAH UNTUK MENGIRIM EMAIL RESET PASSWORD (BERLAKU {RESET_EXPIRY_MINUTES} MENIT):\n"
-        f"{approve_url}\n"
-    )
-    html_body = (
-        f"<div style='font-family:Arial,sans-serif;max-width:560px;padding:20px;border:1px solid #e5e7eb;border-radius:12px;'>"
-        f"<h2 style='margin-top:0;color:#111827;'>🔑 Permintaan Reset Password UGStack #{rec['id']}</h2>"
-        f"<p>Pemohon mengajukan reset password dengan rincian berikut:</p>"
-        f"<table style='width:100%;border-collapse:collapse;font-size:14px;'>"
-        f"<tr><td style='padding:6px 0;color:#6b7280;'>Peran</td><td><b>{_html.escape(role_title)}</b></td></tr>"
-        f"<tr><td style='padding:6px 0;color:#6b7280;'>Identitas (NPM/Username)</td><td><b>{_html.escape(clean_id)}</b></td></tr>"
-        f"<tr><td style='padding:6px 0;color:#6b7280;'>Nama Lengkap</td><td>{_html.escape(rec['full_name'] or '-')}</td></tr>"
-        f"<tr><td style='padding:6px 0;color:#6b7280;'>Email Pemohon</td><td><b>{_html.escape(clean_email)}</b></td></tr>"
-        f"<tr><td style='padding:6px 0;color:#6b7280;'>Keterangan</td><td>{_html.escape(rec['reason'])}</td></tr>"
-        f"</table>"
-        f"<div style='margin:24px 0;'>"
-        f"<a href='{_html.escape(approve_url, quote=True)}' style='display:inline-block;padding:12px 24px;background:#04AA6D;color:#ffffff;"
-        f"text-decoration:none;border-radius:8px;font-weight:bold;font-size:15px;'>"
-        f"✅ SETUJU — Kirim Email Reset Password ({RESET_EXPIRY_MINUTES} Menit)</a>"
-        f"</div>"
-        f"<p style='font-size:12px;color:#6b7280;'>Saat Anda mengklik tombol Setuju di atas, sistem otomatis mengirimkan email reset password yang berlaku selama {RESET_EXPIRY_MINUTES} menit ke <b>{_html.escape(clean_email)}</b>.</p>"
-        f"</div>"
-    )
-    sent, channel = _send_email_to_support(
-        subject,
-        body,
-        reply_to=clean_email,
-        to_email=SUPPORT_EMAIL,
-        html_body=html_body,
-        approve_url=approve_url,
-    )
-    rec["delivery"] = channel
-    rec["mailto_url"] = build_reset_mailto(rec)
-    rec["gmail_url"] = build_reset_gmail_url(rec)
-
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     try:
         with storage.LOCK:
             requests = storage.load_json(RESET_REQUESTS_FILE, [])
@@ -1675,7 +1079,6 @@ def request_password_reset(
     )
 
 
-<<<<<<< HEAD
 def verify_password_otp(
     email: str,
     otp_code: str,
@@ -1695,47 +1098,6 @@ def verify_password_otp(
         return False, msg_o
 
     now_ts = float(now if now is not None else time.time())
-=======
-def list_password_resets(actor) -> list[dict]:
-    """Daftar permintaan lupa password untuk ditampilkan di Panel Admin."""
-    if not is_admin(actor):
-        return []
-    try:
-        rows = storage.load_json(RESET_REQUESTS_FILE, [])
-        if not isinstance(rows, list):
-            return []
-        result = []
-        for r in reversed(rows):
-            if isinstance(r, dict):
-                item = dict(r)
-                if not item.get("auto_sent"):
-                    item["approve_url"] = item.get("approve_url") or build_approve_url(item)
-                    item["mailto_url"] = build_reset_mailto(item)
-                result.append(item)
-        return result
-    except StorageError:
-        return []
-
-
-def _execute_approve_password_reset(
-    req_id: int,
-    approver_name: str,
-    temp_password: str = None,
-    verify_token: str = None,
-    now: float = None,
-) -> tuple[bool, str, dict | None]:
-    """Inti persetujuan ('Setuju') lupa password: buat password/token reset yang berlaku 5 menit dan kirim email ke user."""
-    password = (temp_password or "").strip() or generate_password()
-    ok_pw, msg_pw = validate_password(password)
-    if not ok_pw:
-        return False, msg_pw, None
-
-    now_ts = float(now if now is not None else time.time())
-    expires_at = now_ts + RESET_EXPIRY_SECONDS
-    now_str = datetime.fromtimestamp(now_ts).isoformat(timespec="seconds")
-    reset_token = secrets.token_urlsafe(12)
-
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     try:
         with storage.LOCK:
             requests = storage.load_json(RESET_REQUESTS_FILE, [])
@@ -1782,174 +1144,11 @@ def _execute_approve_password_reset(
                 return False, "Konfirmasi password tidak sama."
 
             users = storage.load_json(USERS_FILE, [])
-<<<<<<< HEAD
             user = _find(users, target_rec.get("username", "")) or _find_by_email(users, clean_email)
             if user is None:
                 return False, "Pengguna tidak ditemukan."
             if user.get("role") == "admin":
                 return False, "Akun admin menggunakan jalur kode putar khusus."
-=======
-            lookup = target_req.get("matched_username") or target_req.get("identifier") or ""
-            user = _find(users, lookup)
-            if user is None and target_req.get("full_name"):
-                user = _find(users, target_req["full_name"])
-
-            if user is None:
-                ident = (target_req.get("identifier") or "").strip()
-                role = target_req.get("role") if target_req.get("role") in ("mahasiswa", "dosen") else "mahasiswa"
-                ok_u, msg_u = validate_username(ident)
-                if not ok_u:
-                    return False, "Pengguna tidak ditemukan.", None
-                npm_val = ident if (role == "mahasiswa" and validate_npm_value(ident)[0]) else ""
-                user = _new_user(
-                    ident,
-                    password,
-                    role,
-                    must_change=True,
-                    npm=npm_val,
-                    full_name=target_req.get("full_name", ""),
-                    email=target_req.get("email", ""),
-                )
-                user["reset_expires_at"] = expires_at
-                user["reset_token"] = reset_token
-                users.append(user)
-            else:
-                user["salt"], user["password_hash"] = hash_password(password)
-                user["must_change"] = True
-                user["reset_expires_at"] = expires_at
-                user["reset_token"] = reset_token
-
-            actual_uname = user["username"]
-            storage.save_json(USERS_FILE, users)
-            _clear_user_locks(actual_uname, target_req.get("identifier", ""), str(user.get("npm") or ""))
-
-            target_req["status"] = "selesai"
-            target_req["approved"] = True
-            target_req["matched_username"] = actual_uname
-            target_req["resolved_at"] = now_str
-            target_req["resolved_by"] = approver_name
-            target_req["expires_at"] = expires_at
-            target_req["expires_in_minutes"] = RESET_EXPIRY_MINUTES
-            target_req["reset_token"] = reset_token
-            storage.save_json(RESET_REQUESTS_FILE, requests)
-            rec_copy = dict(target_req)
-    except StorageError as e:
-        return False, str(e), None
-
-    sessions.revoke_user(actual_uname)
-    rec_copy["temp_password"] = password
-    rec_copy["reset_url"] = build_user_reset_url(actual_uname, reset_token)
-    rec_copy["reply_mailto"] = build_reply_mailto(rec_copy, password)
-    rec_copy["reply_gmail_url"] = build_reply_gmail_url(rec_copy, password)
-
-    user_email_sent = False
-    user_email_channel = "antrean_lokal"
-    if rec_copy.get("email"):
-        user_email_sent, user_email_channel, _ = _send_user_reset_email(
-            target_email=rec_copy["email"],
-            display_name=rec_copy.get("full_name") or actual_uname,
-            username=actual_uname,
-            reset_token=reset_token,
-            expires_at=expires_at,
-            temp_password=password,
-            approved_by_support=True,
-        )
-    rec_copy["user_email_sent"] = user_email_sent
-    rec_copy["user_email_channel"] = user_email_channel
-
-    audit.log(approver_name, "RESOLVE_LUPA_PASSWORD", f"#{req_id} -> {actual_uname} (berlaku {RESET_EXPIRY_MINUTES}m)")
-    return (
-        True,
-        f"Permintaan #{req_id} disetujui. Email reset password untuk {actual_uname} (berlaku {RESET_EXPIRY_MINUTES} menit) telah dikirim ke {rec_copy.get('email', SUPPORT_EMAIL)}.",
-        rec_copy,
-    )
-
-
-def resolve_password_reset(actor, req_id: int, temp_password: str = None, now: float = None) -> tuple[bool, str, dict | None]:
-    """Admin menyetujui permintaan lupa password: kirim password reset yang berlaku selama 5 menit ke email pengguna."""
-    if not is_admin(actor):
-        return False, "Hanya admin yang boleh mengelola pengguna.", None
-    return _execute_approve_password_reset(
-        req_id=req_id,
-        approver_name=actor["username"],
-        temp_password=temp_password,
-        verify_token=None,
-        now=now,
-    )
-
-
-def approve_password_reset_by_token(req_id: int, token: str, temp_password: str = None, now: float = None) -> tuple[bool, str, dict | None]:
-    """Pemilik email zetheron.id@gmail.com mengklik tombol 'Setuju' di email: otomatis kirim email reset password 5 menit ke user."""
-    return _execute_approve_password_reset(
-        req_id=req_id,
-        approver_name=SUPPORT_EMAIL,
-        temp_password=temp_password,
-        verify_token=token or "",
-        now=now,
-    )
-
-
-def validate_reset_link(identifier: str, reset_code: str, now: float = None) -> tuple[bool, str, dict | None]:
-    """Periksa validitas tautan/kode reset password (batas waktu 5 menit)."""
-    clean_id = (identifier or "").strip()
-    clean_code = (reset_code or "").strip()
-    if not clean_id or not clean_code:
-        return False, "NPM/Username dan kode/password reset wajib diisi.", None
-    now_ts = float(now if now is not None else time.time())
-    try:
-        users = storage.load_json(USERS_FILE, [])
-    except StorageError as e:
-        return False, str(e), None
-    user = _find(users, clean_id)
-    if user is None:
-        return False, "Pengguna tidak ditemukan.", None
-    exp_ts = user.get("reset_expires_at")
-    if not exp_ts:
-        return False, "Tidak ada sesi reset password aktif untuk akun ini.", None
-    if now_ts > float(exp_ts):
-        return False, "Password reset sudah kedaluwarsa (batas waktu 5 menit telah habis). Silakan ajukan lupa password kembali.", None
-    stored_tok = str(user.get("reset_token") or "").strip()
-    if not (stored_tok and hmac.compare_digest(clean_code, stored_tok)):
-        return False, "Kode atau password reset tidak sesuai.", None
-    return True, "Token reset valid.", {
-        "username": user["username"],
-        "expires_at": float(exp_ts),
-        "remaining_seconds": max(0, int(float(exp_ts) - now_ts)),
-    }
-
-
-def complete_password_reset(identifier: str, reset_code: str, new_password: str, confirm_password: str, now: float = None) -> tuple[bool, str]:
-    """Pengguna menyelesaikan reset password menggunakan Password Sementara atau Kode Reset sebelum batas waktu 5 menit habis."""
-    clean_id = (identifier or "").strip()
-    clean_code = (reset_code or "").strip()
-    if not clean_id or not clean_code:
-        return False, "NPM/Username dan kode/password reset wajib diisi."
-    ok_pw, msg_pw = validate_password(new_password)
-    if not ok_pw:
-        return False, msg_pw
-    if new_password != confirm_password:
-        return False, "Konfirmasi password tidak sama."
-
-    now_ts = float(now if now is not None else time.time())
-    try:
-        with storage.LOCK:
-            users = storage.load_json(USERS_FILE, [])
-            user = _find(users, clean_id)
-            if user is None:
-                return False, "Pengguna tidak ditemukan."
-            exp_ts = user.get("reset_expires_at")
-            if not exp_ts:
-                return False, "Tidak ada sesi reset password aktif untuk akun ini."
-            if now_ts > float(exp_ts):
-                return False, "Password reset sudah kedaluwarsa (batas waktu 5 menit telah habis). Silakan ajukan lupa password kembali."
-
-            stored_tok = str(user.get("reset_token") or "").strip()
-            code_ok = (stored_tok and hmac.compare_digest(clean_code, stored_tok)) or (
-                bool(user.get("must_change")) and _verify(user, clean_code)
-            )
-            if not code_ok:
-                return False, "Kode atau password reset tidak sesuai."
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
 
             actual_uname = user["username"]
             user["salt"], user["password_hash"] = hash_password(new_password)
@@ -1957,39 +1156,16 @@ def complete_password_reset(identifier: str, reset_code: str, new_password: str,
             user.pop("reset_expires_at", None)
             user.pop("reset_token", None)
             storage.save_json(USERS_FILE, users)
-<<<<<<< HEAD
 
             target_rec["used"] = True
             target_rec["used_at"] = datetime.fromtimestamp(now_ts).isoformat(timespec="seconds")
             storage.save_json(RESET_REQUESTS_FILE, requests)
             _clear_user_locks(actual_uname, clean_email, str(user.get("npm") or ""))
-=======
-            _clear_user_locks(clean_id, actual_uname, str(user.get("npm") or ""))
-
-            requests = storage.load_json(RESET_REQUESTS_FILE, [])
-            if isinstance(requests, list):
-                req_changed = False
-                for r in requests:
-                    if (
-                        isinstance(r, dict)
-                        and r.get("status") == "terkirim"
-                        and str(r.get("matched_username") or "").lower() == actual_uname.lower()
-                    ):
-                        r["status"] = "selesai"
-                        r["resolved_at"] = datetime.fromtimestamp(now_ts).isoformat(timespec="seconds")
-                        req_changed = True
-                if req_changed:
-                    storage.save_json(RESET_REQUESTS_FILE, requests)
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     except StorageError as e:
         return False, str(e)
 
     sessions.revoke_user(actual_uname)
-<<<<<<< HEAD
     audit.log(actual_uname, "OTP_RESET_OK", "password diperbarui via OTP email")
-=======
-    audit.log(actual_uname, "RESET_PASSWORD_SELESAI", "reset dalam batas 5 menit")
->>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     return True, "Password baru berhasil disimpan. Silakan login."
 
 
