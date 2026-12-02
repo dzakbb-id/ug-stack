@@ -37,6 +37,7 @@ def sign_user_backup(user: dict, now: float = None) -> str:
         "must_change": bool(user.get("must_change")) and user["role"] != "admin",
         "npm": user.get("npm", ""),
         "full_name": user.get("full_name", ""),
+        "email": user.get("email", ""),
         "exp": ts + 24 * 3600,
     }
     body = json.dumps(payload, separators=(",", ":"), sort_keys=True)
@@ -78,6 +79,8 @@ def verify_user_backup(signed_str: str, now: float = None):
                     pub["npm"] = u.get("npm") or data.get("npm")
                 if u.get("full_name") or data.get("full_name"):
                     pub["full_name"] = u.get("full_name") or data.get("full_name")
+                if u.get("email") or data.get("email"):
+                    pub["email"] = u.get("email") or data.get("email")
                 if u.get("avatar"):
                     pub["avatar"] = u["avatar"]
                 return pub
@@ -90,6 +93,8 @@ def verify_user_backup(signed_str: str, now: float = None):
         pub["npm"] = data["npm"]
     if data.get("full_name"):
         pub["full_name"] = data["full_name"]
+    if data.get("email"):
+        pub["email"] = data["email"]
     return pub
 
 
@@ -155,6 +160,8 @@ def restore(token: str, now: float = None):
                     pub["npm"] = u["npm"]
                 if u.get("full_name"):
                     pub["full_name"] = u["full_name"]
+                if u.get("email"):
+                    pub["email"] = u["email"]
                 if u.get("avatar"):
                     pub["avatar"] = u["avatar"]
                 return pub

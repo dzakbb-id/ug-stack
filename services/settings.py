@@ -1,4 +1,6 @@
 """Pengaturan aplikasi yang bisa diubah admin."""
+import os
+
 from . import audit, storage
 from .roles import is_admin
 from .storage import StorageError
@@ -36,20 +38,24 @@ def set_registration_open(actor, value: bool):
 def get_smtp_config() -> dict:
     try:
         s = get_settings()
+        host = os.getenv("UG_SMTP_HOST") or s.get("smtp_host") or "smtp.gmail.com"
+        port = os.getenv("UG_SMTP_PORT") or s.get("smtp_port") or 465
+        user = os.getenv("UG_SMTP_USER") or s.get("smtp_user") or ""
+        pw = os.getenv("UG_SMTP_PASSWORD") or s.get("smtp_password") or ""
         return {
-            "smtp_host": str(s.get("smtp_host") or "smtp.gmail.com").strip(),
-            "smtp_port": int(s.get("smtp_port") or 465),
-            "smtp_user": str(s.get("smtp_user") or "zetheron.id@gmail.com").strip(),
-            "smtp_password": str(s.get("smtp_password") or "").strip(),
+            "smtp_host": str(host).strip(),
+            "smtp_port": int(port),
+            "smtp_user": str(user).strip(),
+            "smtp_password": str(pw).replace(" ", "").strip(),
         }
     except Exception:
-        return {"smtp_host": "smtp.gmail.com", "smtp_port": 465, "smtp_user": "zetheron.id@gmail.com", "smtp_password": ""}
+        return {"smtp_host": "smtp.gmail.com", "smtp_port": 465, "smtp_user": "", "smtp_password": ""}
 
 
 def set_smtp_config(actor, smtp_user: str, smtp_password: str, smtp_host: str = "smtp.gmail.com", smtp_port: int = 465):
     if not is_admin(actor):
         return False, "Hanya admin yang boleh mengubah pengaturan."
-    clean_user = (smtp_user or "zetheron.id@gmail.com").strip() or "zetheron.id@gmail.com"
+    clean_user = (smtp_user or "").strip()
     clean_pass = (smtp_password or "").replace(" ", "").strip()
     clean_host = (smtp_host or "smtp.gmail.com").strip() or "smtp.gmail.com"
     try:
@@ -66,6 +72,6 @@ def set_smtp_config(actor, smtp_user: str, smtp_password: str, smtp_host: str = 
             storage.save_json(SETTINGS_FILE, data)
     except StorageError as e:
         return False, str(e)
-    audit.log(actor["username"], "PENGATURAN", f"konfigurasi SMTP email ({clean_user})")
+    audit.log(actor["username"], "PENGATURAN", f"konfigurasi SMTP email ({clean_user or '-'})")
     return True, "Konfigurasi SMTP email berhasil disimpan."
 

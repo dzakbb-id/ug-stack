@@ -27,8 +27,8 @@ BOT_KB = [
     (("npm", "login", "sinkron", "nama lengkap", "daftar"), "Halo! Untuk login atau daftar sebagai mahasiswa, wajib mengisi Nama Lengkap, NPM (4-20 karakter), dan Password Anda di halaman Login/Daftar."),
     (("sertifikat", "lulus", "verifikasi"), "Untuk mendapatkan Sertifikat Resmi UG-Stack, kerjakan Quiz di menu Latihan dan raih skor minimal 70% dalam waktu 10 menit."),
     (("waktu", "10 menit", "timer", "quiz"), "Setiap Quiz memiliki batas waktu pengerjaan 10 menit (hitung mundur otomatis). Jika waktu habis, jawaban Anda dinilai otomatis."),
-    (("foto", "avatar", "profil", "upload"), "Anda dapat mengubah foto profil melalui tombol '📷 Foto Profil' di sidebar bawah Dasbor (unggah file foto, URL gambar, atau pilih avatar cepat)."),
-    (("password", "sandi", "lupa", "terkunci"), "Jika lupa password atau akun terkunci, gunakan tombol '🔑 Lupa password?' di halaman Login Mahasiswa/Dosen. Permintaan Anda akan diteruskan ke email dukungan resmi zetheron.id@gmail.com dan Panel Admin."),
+    (("foto", "avatar", "profil", "upload"), "Anda dapat mengubah foto profil melalui tombol 'Foto Profil' di sidebar bawah Dasbor (unggah file foto, URL gambar, atau pilih avatar cepat)."),
+    (("password", "sandi", "lupa", "terkunci"), "Jika lupa password atau akun terkunci, klik 'Lupa password?' di halaman Login Mahasiswa/Dosen, masukkan email terdaftar Anda, lalu verifikasi kode OTP 6 digit yang berlaku 5 menit."),
 ]
 
 

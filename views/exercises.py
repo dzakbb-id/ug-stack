@@ -4,7 +4,21 @@ import time
 import flet as ft
 
 from components.code_editor import get_samples
-from components.ui import GREEN, card, chip, dark_button, green_button, lang_logo, page_banner, page_pad, pad
+from components.i18n_ui import translate_tree
+from components.ui import (
+    GREEN,
+    _BTN_STYLE,
+    _SECONDARY_BTN_STYLE,
+    card,
+    chip,
+    dark_button,
+    green_button,
+    keycap,
+    lang_logo,
+    page_banner,
+    page_pad,
+    pad,
+)
 from content.languages import LANGS
 from content.quizzes import PASS_PERCENT
 from services import quiz as quiz_service
@@ -18,9 +32,9 @@ RELOAD_BONUS_SECONDS = RELOAD_BONUS_MINUTES * 60
 YELLOW = "#F59E0B"
 
 LEVEL_META = [
-    ("beginner", "🌱 Beginner", "#DCFCE7"),
-    ("intermediate", "⚡ Intermediate", "#FEF3C7"),
-    ("professional", "🏆 Professional", "#DBEAFE"),
+    ("beginner", "Beginner"),
+    ("intermediate", "Intermediate"),
+    ("professional", "Professional"),
 ]
 
 
@@ -43,45 +57,46 @@ def get_exercises_view(page: ft.Page, user, mobile: bool, on_open_quiz, on_tryit
         page._ug_selected_quiz_levels = selected_levels
 
     cards = []
-    for l in LANGS:
+    for idx_num, l in enumerate(LANGS, 1):
         lkey = l["key"]
         rec = results.get(lkey)
         if rec and rec.get("passed_at"):
-            status = chip(f"Lulus - terbaik {rec['best']}%", "#C8E6C9")
+            status = chip(f"Lulus - terbaik {rec['best']}%", mono=True)
         elif rec:
-            status = chip(f"Terbaik {rec['best']}% (belum lulus)", "#FFE0B2")
+            status = chip(f"Terbaik {rec['best']}% (belum lulus)", mono=True)
         else:
-            status = chip("Belum dicoba", "#EEEEEE")
+            status = chip("Belum dicoba")
 
         cur_lvl = quiz_admin.normalize_quiz_level(selected_levels.get(lkey, "beginner"))
         selected_levels[lkey] = cur_lvl
-        lvl_row = ft.Row(spacing=6, wrap=True)
+        lvl_row = ft.Row(spacing=8, wrap=True)
 
         def _build_level_buttons(lang_k=lkey, holder=lvl_row):
             active_l = selected_levels.get(lang_k, "beginner")
             btns = []
-            for lk, llabel, _ in LEVEL_META:
+            for lk, llabel in LEVEL_META:
                 is_act = lk == active_l
-                btns.append(
-                    ft.ElevatedButton(
-                        llabel,
-                        bgcolor=ft.colors.PRIMARY if is_act else ft.colors.SURFACE_VARIANT,
-                        color=ft.colors.ON_PRIMARY if is_act else ft.colors.ON_SURFACE,
-                        height=30,
-                        style=ft.ButtonStyle(
-                            padding=ft.padding.symmetric(horizontal=10, vertical=4),
-                            shape=ft.RoundedRectangleBorder(radius=8),
-                            side=ft.BorderSide(1, ft.colors.PRIMARY if is_act else ft.colors.OUTLINE),
-                            elevation=0,
-                        ),
-                        on_click=lambda e, k=lang_k, lv=lk, h=holder: _select_level(k, lv, h),
-                    )
+                btn = ft.ElevatedButton(
+                    llabel,
+                    bgcolor=ft.colors.PRIMARY if is_act else ft.colors.SURFACE_VARIANT,
+                    color=ft.colors.ON_PRIMARY if is_act else ft.colors.ON_SURFACE,
+                    height=32,
+                    style=ft.ButtonStyle(
+                        padding=ft.padding.symmetric(horizontal=12, vertical=4),
+                        shape=ft.RoundedRectangleBorder(radius=6),
+                        side=ft.BorderSide(1, ft.colors.PRIMARY if is_act else ft.colors.OUTLINE),
+                        elevation=0,
+                    ),
+                    on_click=lambda e, k=lang_k, lv=lk, h=holder: _select_level(k, lv, h),
                 )
+                btn._ug_no_tr = True
+                btns.append(btn)
             holder.controls = btns
 
         def _select_level(lang_k, lv, holder):
             selected_levels[lang_k] = lv
             _build_level_buttons(lang_k, holder)
+            translate_tree(holder, getattr(page, "_ug_lang", "id"))
             page.update()
 
         _build_level_buttons(lkey, lvl_row)
@@ -107,34 +122,37 @@ def get_exercises_view(page: ft.Page, user, mobile: bool, on_open_quiz, on_tryit
                                 ft.Row(
                                     [
                                         lang_logo(lkey, 24),
-                                        ft.Text(f"Quiz {l['name']}", size=17, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                                        ft.Text(
+                                            f"Quiz {l['name']}",
+                                            size=17,
+                                            weight=ft.FontWeight.W_600,
+                                            color=ft.colors.ON_SURFACE,
+                                        ),
                                     ],
-                                    spacing=10,
+                                    spacing=8,
+                                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 ),
-                                ft.Row([chip("⏱️ 10 menit", "#E0F2FE"), status], spacing=6, wrap=True),
+                                keycap(f"{idx_num:02d}"),
                             ],
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                            wrap=True,
                         ),
+                        ft.Row([keycap("10:00"), status], spacing=8, wrap=True),
                         ft.Text(
                             f"{len(quiz_admin.get_questions(lkey))} soal pilihan ganda. Lulus bila nilai minimal {PASS_PERCENT}%.",
                             size=13,
                             color=ft.colors.ON_SURFACE_VARIANT,
                         ),
-                        ft.Row(
+                        ft.Column(
                             [
                                 ft.Text("Pilih Level:", size=12, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE_VARIANT),
                                 lvl_row,
                             ],
-                            spacing=6,
-                            wrap=True,
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            spacing=8,
                         ),
-                        ft.Container(height=2),
                         ft.Row(action_buttons, wrap=True, spacing=8),
                     ],
-                    spacing=10,
+                    spacing=12,
                 ),
             )
         )
@@ -190,6 +208,7 @@ def get_quiz_view(
     page._ug_quiz_token = quiz_token
     state = {
         "finished": False,
+        "review_single": False,
         "current_idx": 0,
         "start_time": time.time(),
         "max_duration": QUIZ_DURATION_SECONDS,
@@ -197,36 +216,40 @@ def get_quiz_view(
         "bonus_applied": False,
         "level_key": lvl_key,
         "level_name": lvl_name,
+        "hud_minimized": bool(mobile),
     }
 
     groups, feedback = [], []
     explain_boxes = []
+    option_containers_per_q = []
     q_controls = []
-    q_num_badges = []
     q_status_badges = []
     in_process_flags = [False] * len(questions)
-    header_box_items = []
     hud_box_items = []
     letters = "ABCD"
 
     answered_count_text = ft.Text(
         f"Terjawab: 0 / {len(questions)}",
         size=12,
+        font_family="monospace",
         weight=ft.FontWeight.W_600,
         color=ft.colors.ON_SURFACE_VARIANT,
     )
     hud_answered_text = ft.Text(
         f"Terjawab: 0 / {len(questions)}",
         size=11,
+        font_family="monospace",
         weight=ft.FontWeight.W_600,
         color=ft.colors.ON_SURFACE_VARIANT,
     )
     step_indicator = ft.Text(
-        f"1 / {len(questions)}",
+        f"01 / {len(questions):02d}",
         size=13,
-        weight=ft.FontWeight.BOLD,
-        color=ft.colors.ON_SURFACE_VARIANT,
+        font_family="monospace",
+        weight=ft.FontWeight.W_600,
+        color=ft.colors.ON_SURFACE,
     )
+
     prev_q_btn = dark_button(
         "❮ Sebelumnya",
         lambda e: _go_to_q(state["current_idx"] - 1),
@@ -237,30 +260,74 @@ def get_quiz_view(
         lambda e: _go_to_q(state["current_idx"] + 1),
         disabled=len(questions) <= 1,
     )
+    submit_btn = dark_button("Periksa jawaban", lambda e: submit(auto_timeout=False))
+    review_mode_btn = ft.OutlinedButton(
+        "Tampilan Per Soal",
+        visible=False,
+        style=_SECONDARY_BTN_STYLE,
+    )
+    questions_col = ft.Column(spacing=0)
+
+    def _update_submit_prominence(answered_n: int):
+        if state["finished"]:
+            return
+        is_ready = (state["current_idx"] >= len(questions) - 1) or (answered_n >= len(questions))
+        submit_btn.bgcolor = ft.colors.PRIMARY if is_ready else ft.colors.SURFACE
+        submit_btn.color = ft.colors.ON_PRIMARY if is_ready else ft.colors.ON_SURFACE
+        submit_btn.style = _BTN_STYLE if is_ready else _SECONDARY_BTN_STYLE
+
+    def _toggle_review_mode(e=None, force_single: bool = None):
+        if not state["finished"]:
+            return
+        if force_single is None:
+            state["review_single"] = not state["review_single"]
+        else:
+            state["review_single"] = bool(force_single)
+        cur_lang = getattr(page, "_ug_lang", ui_lang)
+        if state["review_single"]:
+            questions_col.spacing = 0
+            for i, qc in enumerate(q_controls):
+                qc.visible = i == state["current_idx"]
+            review_mode_btn.text = translate("Tampilkan Semua", cur_lang)
+        else:
+            questions_col.spacing = 12
+            for qc in q_controls:
+                qc.visible = True
+            review_mode_btn.text = translate("Tampilan Per Soal", cur_lang)
+        _refresh_question_indicators()
+        page.update()
+
+    review_mode_btn.on_click = _toggle_review_mode
 
     def _go_to_q(idx: int):
         if not questions:
             return
         idx = max(0, min(int(idx), len(questions) - 1))
         state["current_idx"] = idx
+        prev_q_btn.disabled = idx <= 0
+        next_q_btn.disabled = idx >= len(questions) - 1
+        step_indicator.value = f"{idx + 1:02d} / {len(questions):02d}"
         if state["finished"]:
-            try:
-                page.scroll_to(key=f"quiz_q_{idx}", duration=250)
-            except Exception:
-                pass
+            if state["review_single"]:
+                for i, qc in enumerate(q_controls):
+                    qc.visible = i == idx
+            else:
+                try:
+                    page.scroll_to(key=f"quiz_q_{idx}", duration=200)
+                except Exception:
+                    pass
+            _refresh_question_indicators()
+            page.update()
             return
         for i, qc in enumerate(q_controls):
             qc.visible = i == idx
-        prev_q_btn.disabled = idx <= 0
-        next_q_btn.disabled = idx >= len(questions) - 1
-        step_indicator.value = f"{idx + 1} / {len(questions)}"
         _refresh_question_indicators()
         page.update()
 
     def _make_q_box(idx: int) -> ft.Container:
         return ft.Container(
-            width=30,
-            height=30,
+            width=28,
+            height=28,
             border_radius=6,
             bgcolor=YELLOW,
             border=ft.border.all(2 if idx == 0 else 1, ft.colors.ON_SURFACE if idx == 0 else YELLOW),
@@ -268,38 +335,46 @@ def get_quiz_view(
             ink=True,
             tooltip=f"Soal {idx + 1}",
             on_click=lambda e, i=idx: _go_to_q(i),
-            content=ft.Text(str(idx + 1), size=12, weight=ft.FontWeight.BOLD, color=ft.colors.WHITE),
+            content=ft.Text(
+                str(idx + 1),
+                size=11,
+                font_family="monospace",
+                weight=ft.FontWeight.W_600,
+                color=ft.colors.WHITE,
+            ),
         )
 
     def _refresh_question_indicators():
         answered_n = 0
         cur_idx = state.get("current_idx", 0)
+        cur_lang = getattr(page, "_ug_lang", ui_lang)
         for idx, rg in enumerate(groups):
-            is_ans = (rg.value is not None) and (not in_process_flags[idx])
+            sel_val = rg.value
+            is_ans = (sel_val is not None) and (not in_process_flags[idx])
             if is_ans:
                 answered_n += 1
             active_color = GREEN if is_ans else YELLOW
-            is_cur = (not state["finished"]) and (idx == cur_idx)
-            for box in (header_box_items[idx], hud_box_items[idx]):
-                box.bgcolor = active_color
-                box.border = ft.border.all(2 if is_cur else 1, ft.colors.ON_SURFACE if is_cur else active_color)
-                box.content.color = ft.colors.WHITE
-                box.content.weight = ft.FontWeight.BOLD
-            q_badge = q_num_badges[idx]
-            q_badge.bgcolor = active_color
-            q_badge.border = ft.border.all(1, active_color)
-            q_badge.content.color = ft.colors.WHITE
-            s_badge = q_status_badges[idx]
-            cur_lang = getattr(page, "_ug_lang", ui_lang)
-            s_badge.bgcolor = "#DCFCE7" if is_ans else "#FEF3C7"
-            s_badge.content.value = translate("🟢 Sudah Dijawab" if is_ans else "🟡 Sedang Proses", cur_lang)
-            s_badge.content.color = "#166534" if is_ans else "#92400E"
-            q_controls[idx].border = ft.border.all(1.5, active_color)
+            is_cur = idx == cur_idx
+            box = hud_box_items[idx]
+            box.bgcolor = active_color
+            box.border = ft.border.all(2 if is_cur else 1, ft.colors.ON_SURFACE if is_cur else active_color)
+            box.content.color = ft.colors.WHITE
 
-        cur_lang = getattr(page, "_ug_lang", ui_lang)
+            s_badge = q_status_badges[idx]
+            s_badge.border = ft.border.all(1, GREEN if is_ans else ft.colors.OUTLINE)
+            s_badge.content.value = translate("Sudah dijawab" if is_ans else "Belum dijawab", cur_lang)
+            s_badge.content.color = GREEN if is_ans else ft.colors.ON_SURFACE_VARIANT
+
+            opt_boxes = option_containers_per_q[idx]
+            for opt_j, opt_box in enumerate(opt_boxes):
+                picked = sel_val == str(opt_j)
+                opt_box.bgcolor = ft.colors.SURFACE_VARIANT if picked else ft.colors.SURFACE
+                opt_box.border = ft.border.all(1, ft.colors.PRIMARY if picked else ft.colors.OUTLINE)
+
         ans_str = translate(f"Terjawab: {answered_n} / {len(questions)}", cur_lang)
         answered_count_text.value = ans_str
         hud_answered_text.value = ans_str
+        _update_submit_prominence(answered_n)
 
     def _toggle_in_process(idx: int):
         if state["finished"]:
@@ -317,38 +392,49 @@ def get_quiz_view(
         except Exception:
             add_error_reload_bonus()
 
-    for i, q in enumerate(questions):
-        hb = _make_q_box(i)
-        ob = _make_q_box(i)
-        header_box_items.append(hb)
-        hud_box_items.append(ob)
+    def _pick_option(q_idx: int, opt_idx: int):
+        if state["finished"] or groups[q_idx].disabled:
+            return
+        groups[q_idx].value = str(opt_idx)
+        _on_select_answer(None, q_idx)
 
-        q_badge = ft.Container(
-            padding=ft.padding.symmetric(horizontal=10, vertical=4),
-            border_radius=6,
-            bgcolor=YELLOW,
-            border=ft.border.all(1, YELLOW),
-            content=ft.Text(f"Soal {i + 1}", size=12, weight=ft.FontWeight.BOLD, color=ft.colors.WHITE),
-        )
-        q_num_badges.append(q_badge)
+    for i, q in enumerate(questions):
+        hud_box_items.append(_make_q_box(i))
 
         s_badge = ft.Container(
-            padding=ft.padding.symmetric(horizontal=10, vertical=4),
+            padding=ft.padding.symmetric(horizontal=8, vertical=4),
             border_radius=6,
-            bgcolor="#FEF3C7",
+            bgcolor=ft.colors.SURFACE_VARIANT,
+            border=ft.border.all(1, ft.colors.OUTLINE),
             ink=True,
             on_click=lambda e, idx=i: _toggle_in_process(idx),
-            content=ft.Text("🟡 Sedang Proses", size=11, weight=ft.FontWeight.W_600, color="#92400E"),
+            content=ft.Text("Belum dijawab", size=11, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE_VARIANT),
         )
         q_status_badges.append(s_badge)
+
+        opt_containers = []
+        for j, opt in enumerate(q["options"]):
+            opt_c = ft.Container(
+                bgcolor=ft.colors.SURFACE,
+                border=ft.border.all(1, ft.colors.OUTLINE),
+                border_radius=8,
+                padding=ft.padding.symmetric(horizontal=12, vertical=8),
+                ink=True,
+                on_click=lambda e, qi=i, oj=j: _pick_option(qi, oj),
+                content=ft.Row(
+                    [
+                        ft.Radio(value=str(j), label=f"{letters[j]}. {opt}"),
+                    ],
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+            )
+            opt_containers.append(opt_c)
+        option_containers_per_q.append(opt_containers)
 
         rg = ft.RadioGroup(
             data=q["answer"],
             on_change=lambda e, idx=i: _on_select_answer(e, idx),
-            content=ft.Column(
-                [ft.Radio(value=str(j), label=f"{letters[j]}. {opt}") for j, opt in enumerate(q["options"])],
-                spacing=2,
-            ),
+            content=ft.Column(opt_containers, spacing=8),
         )
         fb = ft.Text("", size=13, selectable=True)
         explain_box = ft.Container(
@@ -362,34 +448,54 @@ def get_quiz_view(
         groups.append(rg)
         feedback.append(fb)
         explain_boxes.append(explain_box)
+
         q_card = card(
-            ft.Column(
+            padding=20,
+            content=ft.Column(
                 [
                     ft.Row(
                         [
-                            ft.Row([q_badge, s_badge], spacing=6, wrap=True),
-                            chip(f"Level: {q.get('level', lvl_name)}"),
+                            ft.Row([keycap(f"Soal {i + 1}"), s_badge], spacing=8, wrap=True),
+                            keycap(f"Level: {q.get('level', lvl_name)}"),
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         wrap=True,
                     ),
-                    ft.Text(f"{i + 1}. {q['q']}", size=16, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                    ft.Text(
+                        f"{i + 1}. {q['q']}",
+                        size=16,
+                        weight=ft.FontWeight.W_600,
+                        color=ft.colors.ON_SURFACE,
+                    ),
                     rg,
                     explain_box,
                 ],
-                spacing=10,
-            )
+                spacing=12,
+            ),
         )
-        q_card.border = ft.border.all(1.5, YELLOW)
         q_card.key = f"quiz_q_{i}"
         q_card.visible = i == 0
         q_controls.append(q_card)
 
-    # Ukuran waktu timer diperbesar agar sangat jelas terlihat dan mengikuti scroll
-    timer_text = ft.Text("⏱️ Sisa waktu: 10:00", size=24, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE)
-    hud_timer_text = ft.Text("⏱️ Sisa waktu: 10:00", size=20, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE)
-    timer_bar = ft.ProgressBar(value=1.0, color=ft.colors.PRIMARY, bgcolor=ft.colors.OUTLINE, height=6)
+    questions_col.controls = q_controls
+    _update_submit_prominence(0)
+
+    timer_text = ft.Text(
+        "Sisa waktu: 10:00",
+        size=16,
+        font_family="monospace",
+        weight=ft.FontWeight.W_600,
+        color=ft.colors.ON_SURFACE,
+    )
+    hud_timer_text = ft.Text(
+        "Sisa waktu: 10:00",
+        size=15,
+        font_family="monospace",
+        weight=ft.FontWeight.W_600,
+        color=ft.colors.ON_SURFACE,
+    )
+    timer_bar = ft.ProgressBar(value=1.0, color=ft.colors.PRIMARY, bgcolor=ft.colors.OUTLINE, height=4)
     bonus_banner = ft.Container(
         visible=False,
         bgcolor=ft.colors.SURFACE_VARIANT,
@@ -397,152 +503,159 @@ def get_quiz_view(
         padding=ft.padding.symmetric(horizontal=12, vertical=8),
         border_radius=8,
         content=ft.Text(
-            "⚡ Pemulihan Reload/Gangguan: Waktu tambahan +5 menit telah diberikan!",
+            "Pemulihan gangguan: waktu tambahan +5 menit telah diaktifkan.",
             size=12,
-            weight=ft.FontWeight.BOLD,
+            weight=ft.FontWeight.W_600,
             color=ft.colors.ON_SURFACE,
         ),
     )
 
-    level_switch_row = ft.Row(
-        [
-            ft.Text("Level Quiz:", size=13, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
-            *[
-                ft.ElevatedButton(
-                    llabel,
-                    bgcolor=ft.colors.PRIMARY if lk == lvl_key else ft.colors.SURFACE_VARIANT,
-                    color=ft.colors.ON_PRIMARY if lk == lvl_key else ft.colors.ON_SURFACE,
-                    height=32,
-                    style=ft.ButtonStyle(
-                        shape=ft.RoundedRectangleBorder(radius=8),
-                        side=ft.BorderSide(1, ft.colors.PRIMARY if lk == lvl_key else ft.colors.OUTLINE),
-                        elevation=0,
-                    ),
-                    on_click=lambda e, lv=lk: (
-                        setattr(page, "_ug_quiz_token", None),
-                        _call_open_quiz(on_retry, key, lv),
-                    ),
-                )
-                for lk, llabel, _ in LEVEL_META
-            ],
-            ft.OutlinedButton(
-                "⚡ +5 Menit (Pemulihan Error)",
-                height=32,
-                on_click=lambda e: (add_error_reload_bonus(), page.update()),
+    level_switch_controls = []
+    for lk, llabel in LEVEL_META:
+        sw_btn = ft.ElevatedButton(
+            llabel,
+            bgcolor=ft.colors.PRIMARY if lk == lvl_key else ft.colors.SURFACE_VARIANT,
+            color=ft.colors.ON_PRIMARY if lk == lvl_key else ft.colors.ON_SURFACE,
+            height=28,
+            style=ft.ButtonStyle(
+                padding=ft.padding.symmetric(horizontal=8, vertical=4),
+                shape=ft.RoundedRectangleBorder(radius=6),
+                side=ft.BorderSide(1, ft.colors.PRIMARY if lk == lvl_key else ft.colors.OUTLINE),
+                elevation=0,
             ),
-        ],
-        spacing=8,
-        wrap=True,
-        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-    )
+            on_click=lambda e, lv=lk: (
+                setattr(page, "_ug_quiz_token", None),
+                _call_open_quiz(on_retry, key, lv),
+            ),
+        )
+        sw_btn._ug_no_tr = True
+        level_switch_controls.append(sw_btn)
 
-    # Panel kotak-kotak nomor soal di atas kanan (Hijau = Sudah Dijawab, Kuning = Sedang Proses)
-    right_status_panel = ft.Container(
-        padding=12,
-        bgcolor=ft.colors.SURFACE_VARIANT,
-        border_radius=8,
+    top_right_controls = [
+        ft.Container(
+            bgcolor=ft.colors.SURFACE_VARIANT,
+            border=ft.border.all(1, ft.colors.OUTLINE),
+            border_radius=6,
+            padding=ft.padding.symmetric(horizontal=8, vertical=4),
+            content=answered_count_text,
+        ),
+        ft.Container(
+            bgcolor=ft.colors.SURFACE_VARIANT,
+            border=ft.border.all(1, ft.colors.OUTLINE),
+            border_radius=6,
+            padding=ft.padding.symmetric(horizontal=12, vertical=4),
+            content=timer_text,
+        ),
+        ft.OutlinedButton(
+            "+5m Pemulihan",
+            height=28,
+            style=ft.ButtonStyle(
+                padding=ft.padding.symmetric(horizontal=8, vertical=4),
+                shape=ft.RoundedRectangleBorder(radius=6),
+                side=ft.BorderSide(1, ft.colors.OUTLINE),
+            ),
+            on_click=lambda e: (add_error_reload_bonus(), page.update()),
+        ),
+    ]
+    if on_tryit:
+        top_right_controls.append(
+            ft.TextButton(
+                "Coba Sendiri ❯",
+                on_click=lambda e: (
+                    setattr(page, "_ug_quiz_token", None),
+                    on_tryit(lang["name"], samples.get(lang["name"], samples["Python"])),
+                ),
+            )
+        )
+
+    compact_top_bar = ft.Container(
+        bgcolor=ft.colors.SURFACE,
         border=ft.border.all(1, ft.colors.OUTLINE),
+        border_radius=12,
+        padding=12,
         content=ft.Column(
             [
                 ft.Row(
                     [
-                        timer_text,
-                        answered_count_text,
+                        ft.Row(
+                            [
+                                ft.TextButton(
+                                    "❮ Semua quiz",
+                                    style=ft.ButtonStyle(padding=ft.padding.symmetric(horizontal=8, vertical=4)),
+                                    on_click=lambda e: (
+                                        setattr(page, "_ug_quiz_token", None),
+                                        on_back(),
+                                    ),
+                                ),
+                                lang_logo(key, 20),
+                                ft.Text(f"Quiz {lang['name']}", size=16, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                                *level_switch_controls,
+                            ],
+                            spacing=8,
+                            wrap=True,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                        ft.Row(
+                            top_right_controls,
+                            spacing=8,
+                            wrap=True,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    spacing=12,
-                    wrap=True,
-                ),
-                ft.Text(
-                    "Status Nomor Soal (🟢 Hijau = Dijawab | 🟡 Kuning = Sedang Proses):",
-                    size=11,
-                    color=ft.colors.ON_SURFACE_VARIANT,
-                ),
-                ft.Row(header_box_items, spacing=5, run_spacing=5, wrap=True),
-            ],
-            spacing=8,
-        ),
-    )
-
-    timer_card = card(
-        ft.Column(
-            [
-                ft.Row(
-                    [
-                        ft.Column(
-                            [
-                                ft.Row(
-                                    [
-                                        ft.Text("Waktu Pengerjaan Quiz (10 Menit)", size=14, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
-                                        chip(f"Level: {lvl_name}"),
-                                        chip("🔀 Soal & opsi diacak"),
-                                    ],
-                                    spacing=8,
-                                    wrap=True,
-                                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                                ),
-                                level_switch_row,
-                            ],
-                            spacing=8,
-                        ),
-                        right_status_panel,
-                    ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    vertical_alignment=ft.CrossAxisAlignment.START,
                     wrap=True,
                 ),
                 bonus_banner,
                 timer_bar,
             ],
-            spacing=10,
+            spacing=8,
         ),
-        padding=16,
     )
 
-    lvl_badge_text = next((lbl for lk, lbl, _ in LEVEL_META if lk == lvl_key), lvl_name)
-    state["hud_minimized"] = False
+    lvl_badge_text = next((lbl for lk, lbl in LEVEL_META if lk == lvl_key), lvl_name)
+    lvl_badge_chip = keycap(lvl_badge_text)
+    lvl_badge_chip.content._ug_no_tr = True
     hud_body = ft.Column(
         [
-            ft.Row([chip(lvl_badge_text), hud_answered_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
+            ft.Row([lvl_badge_chip, hud_answered_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
             ft.Row(hud_box_items, spacing=4, run_spacing=4, wrap=True),
         ],
-        spacing=6,
+        spacing=8,
         tight=True,
-        visible=True,
+        visible=not state["hud_minimized"],
     )
 
     def _toggle_hud_minimize(e=None):
         minimized = not state.get("hud_minimized", False)
         state["hud_minimized"] = minimized
         hud_body.visible = not minimized
-        floating_hud.width = (215 if not mobile else 190) if minimized else (285 if not mobile else 220)
-        floating_hud.padding = ft.padding.symmetric(horizontal=10, vertical=6) if minimized else 12
+        floating_hud.width = (200 if not mobile else 176) if minimized else (272 if not mobile else 216)
+        floating_hud.padding = ft.padding.symmetric(horizontal=12, vertical=8) if minimized else 12
         cur_lang = getattr(page, "_ug_lang", ui_lang)
         hud_toggle_btn.icon = ft.icons.EXPAND_MORE if minimized else ft.icons.EXPAND_LESS
         hud_toggle_btn.tooltip = translate("Perbesar panel timer" if minimized else "Perkecil panel timer", cur_lang)
         page.update()
 
     hud_toggle_btn = ft.IconButton(
-        icon=ft.icons.EXPAND_LESS,
+        icon=ft.icons.EXPAND_MORE if state["hud_minimized"] else ft.icons.EXPAND_LESS,
         icon_size=18,
         icon_color=ft.colors.ON_SURFACE,
-        tooltip="Perkecil panel timer",
+        tooltip="Perbesar panel timer" if state["hud_minimized"] else "Perkecil panel timer",
         width=28,
         height=28,
         style=ft.ButtonStyle(padding=0),
         on_click=_toggle_hud_minimize,
     )
 
-    # Sticky Floating HUD minimalis di kanan atas (page.overlay) agar timer & kotak nomor soal tetap terlihat saat halaman di-scroll dan bisa di-minimize
     floating_hud = ft.Container(
         data="ug_quiz_hud",
         top=68,
         right=16,
-        width=285 if not mobile else 220,
+        width=(200 if not mobile else 176) if state["hud_minimized"] else (272 if not mobile else 216),
         bgcolor=ft.colors.SURFACE,
-        padding=12,
-        border_radius=10,
+        padding=ft.padding.symmetric(horizontal=12, vertical=8) if state["hud_minimized"] else 12,
+        border_radius=8,
         border=ft.border.all(1, ft.colors.OUTLINE),
         content=ft.Column(
             [
@@ -556,27 +669,25 @@ def get_quiz_view(
                 ),
                 hud_body,
             ],
-            spacing=6,
+            spacing=8,
             tight=True,
         ),
     )
     page.overlay[:] = [c for c in page.overlay if getattr(c, "data", None) != "ug_quiz_hud"]
     page.overlay.append(floating_hud)
 
-    result_box = ft.Column(spacing=10)
-    submit_btn = green_button("Periksa jawaban", lambda e: submit(auto_timeout=False))
+    result_box = ft.Column(spacing=12, visible=False)
     q_nav_bar = card(
         ft.Row(
             [
-                prev_q_btn,
-                step_indicator,
-                ft.Row([next_q_btn, submit_btn], spacing=8, wrap=True),
+                ft.Row([prev_q_btn, step_indicator], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Row([review_mode_btn, next_q_btn, submit_btn], spacing=8, wrap=True),
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             wrap=True,
         ),
-        padding=14,
+        padding=12,
     )
 
     def _update_timer_display(rem_sec: int):
@@ -584,9 +695,9 @@ def get_quiz_view(
         rem_sec = max(0, min(max_dur, int(rem_sec)))
         state["remaining"] = rem_sec
         mm, ss = divmod(rem_sec, 60)
-        t_color = ft.colors.ON_SURFACE if rem_sec > 120 else ("#F59E0B" if rem_sec > 60 else ft.colors.ERROR)
+        t_color = ft.colors.ON_SURFACE if rem_sec > 120 else (YELLOW if rem_sec > 60 else ft.colors.ERROR)
         cur_lang = getattr(page, "_ug_lang", ui_lang)
-        txt = translate(f"⏱️ Sisa waktu: {mm:02d}:{ss:02d}", cur_lang)
+        txt = translate(f"Sisa waktu: {mm:02d}:{ss:02d}", cur_lang)
         timer_text.value = txt
         timer_text.color = t_color
         hud_timer_text.value = txt
@@ -605,7 +716,7 @@ def get_quiz_view(
         bonus_banner.visible = True
         _update_timer_display(new_rem)
         try:
-            page.show_snack("⚡ Pemulihan Reload/Gangguan: Waktu tambahan +5 menit telah diberikan!")
+            page.show_snack("Pemulihan gangguan: waktu tambahan +5 menit telah diaktifkan.")
         except Exception:
             pass
         return state["remaining"]
@@ -621,22 +732,29 @@ def get_quiz_view(
         pass
 
     def _open_completion_popup(res: dict, el_str: str, max_mm: int):
-        """Tampilkan pop-up dialog nilai dan status selesai setelah mahasiswa menyelesaikan quiz."""
         passed = res["passed"]
         verdict = (
-            "Selamat, Anda lulus! 🎉"
+            "Selamat, Anda lulus ujian."
             if passed
             else f"Belum lulus (minimal {PASS_PERCENT}%). Pelajari lagi lalu coba kembali."
         )
+
+        def _focus_answer_key(ev=None):
+            page.dialog.open = False
+            _toggle_review_mode(force_single=True)
+            _go_to_q(0)
+
         actions = [
             ft.ElevatedButton(
-                "📖 Lihat Kunci Jawaban & Penjelasan",
+                "Lihat Kunci Jawaban & Penjelasan",
                 bgcolor=ft.colors.PRIMARY,
                 color=ft.colors.ON_PRIMARY,
-                on_click=lambda e: (setattr(page.dialog, "open", False), page.update()),
+                style=_BTN_STYLE,
+                on_click=_focus_answer_key,
             ),
             ft.OutlinedButton(
                 "Ulangi quiz",
+                style=_SECONDARY_BTN_STYLE,
                 on_click=lambda e: (
                     setattr(page.dialog, "open", False),
                     setattr(page, "_ug_quiz_token", None),
@@ -651,6 +769,7 @@ def get_quiz_view(
                     "Lihat sertifikat ❯",
                     bgcolor=ft.colors.PRIMARY,
                     color=ft.colors.ON_PRIMARY,
+                    style=_BTN_STYLE,
                     on_click=lambda e: (
                         setattr(page.dialog, "open", False),
                         setattr(page, "_ug_quiz_token", None),
@@ -661,26 +780,37 @@ def get_quiz_view(
         page.dialog = ft.AlertDialog(
             modal=True,
             shape=ft.RoundedRectangleBorder(radius=12),
-            title=ft.Text("🎉 Quiz Selesai!", weight=ft.FontWeight.BOLD),
+            title=ft.Text("Quiz Selesai", size=18, weight=ft.FontWeight.W_600),
             content=ft.Container(
-                width=max(260, min(420, (page.width or 450) - 60)),
+                width=max(260, min(420, (page.width or 450) - 64)),
                 content=ft.Column(
                     [
                         ft.Container(
                             bgcolor=ft.colors.SURFACE_VARIANT,
                             border=ft.border.all(1, ft.colors.OUTLINE),
                             padding=16,
-                            border_radius=10,
+                            border_radius=8,
                             content=ft.Column(
                                 [
                                     ft.Text(
                                         f"Nilai: {res['percent']:.0f}%  ({res['correct']} dari {res['total']} benar)",
                                         size=20,
-                                        weight=ft.FontWeight.BOLD,
+                                        font_family="monospace",
+                                        weight=ft.FontWeight.W_600,
                                         color=ft.colors.ON_SURFACE,
                                     ),
-                                    ft.Text(f"Level: {res.get('level', lvl_name)}", size=13, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE_VARIANT),
-                                    ft.Text(f"⏱️ Waktu pengerjaan: {el_str} dari {max_mm:02d}:00", size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                                    ft.Text(
+                                        f"Level: {res.get('level', lvl_name)}",
+                                        size=13,
+                                        weight=ft.FontWeight.W_600,
+                                        color=ft.colors.ON_SURFACE_VARIANT,
+                                    ),
+                                    ft.Text(
+                                        f"Waktu pengerjaan: {el_str} dari {max_mm:02d}:00",
+                                        size=13,
+                                        font_family="monospace",
+                                        color=ft.colors.ON_SURFACE_VARIANT,
+                                    ),
                                     ft.Text(verdict, size=13, color=ft.colors.ON_SURFACE),
                                 ],
                                 spacing=4,
@@ -693,12 +823,13 @@ def get_quiz_view(
                         ),
                     ],
                     tight=True,
-                    spacing=10,
+                    spacing=12,
                 ),
             ),
             actions=actions,
         )
         page.dialog.open = True
+        translate_tree(page.dialog, getattr(page, "_ug_lang", ui_lang))
 
     def submit(auto_timeout: bool = False):
         if state["finished"]:
@@ -707,34 +838,36 @@ def get_quiz_view(
         if not auto_timeout and None in answers:
             first_empty = answers.index(None)
             _go_to_q(first_empty)
-            page.show_snack("Jawab semua soal terlebih dahulu.")      # validasi input
+            page.show_snack("Jawab semua soal terlebih dahulu.")
             return
         state["finished"] = True
+        state["review_single"] = False
         max_dur = state["max_duration"]
         max_mm = max_dur // 60
         elapsed_sec = max_dur if auto_timeout else min(max_dur, max(0, int(time.time() - state["start_time"])))
         el_mm, el_ss = divmod(elapsed_sec, 60)
         el_str = f"{el_mm:02d}:{el_ss:02d}"
         if auto_timeout:
-            timer_text.value = "⏰ Waktu habis! (00:00)"
+            timer_text.value = "Waktu habis (00:00)"
             timer_text.color = ft.colors.ERROR
-            hud_timer_text.value = "⏰ Waktu habis! (00:00)"
+            hud_timer_text.value = "Waktu habis (00:00)"
             hud_timer_text.color = ft.colors.ERROR
             timer_bar.value = 0.0
             timer_bar.color = ft.colors.ERROR
         else:
-            done_txt = f"✓ Selesai ({el_str} / {max_mm:02d}:00)"
+            done_txt = f"Selesai ({el_str} / {max_mm:02d}:00)"
             timer_text.value = done_txt
             timer_text.color = ft.colors.ON_SURFACE
             hud_timer_text.value = done_txt
             hud_timer_text.color = ft.colors.ON_SURFACE
 
         res = quiz_service.grade(key, answers, questions=questions, level=lvl_key)
+        questions_col.spacing = 12
         for i, d in enumerate(res["details"]):
             groups[i].disabled = True
             q_controls[i].visible = True
-            ans_key_line = f"🔑 Kunci Jawaban: {d['answer_letter']}. {d['answer_text']}"
-            explain_line = f"💡 Penjelasan: {d['explain']}"
+            ans_key_line = f"Kunci Jawaban: {d['answer_letter']}. {d['answer_text']}"
+            explain_line = f"Penjelasan: {d['explain']}"
             prefix = "✓ Benar. " if d["correct"] else "✗ Kurang tepat. "
             feedback[i].value = f"{prefix}{ans_key_line} — {explain_line}"
             feedback[i].color = GREEN if d["correct"] else ft.colors.ERROR
@@ -743,26 +876,45 @@ def get_quiz_view(
             explain_boxes[i].visible = True
 
         submit_btn.disabled = True
-        prev_q_btn.disabled = True
-        next_q_btn.disabled = True
+        submit_btn.visible = False
+        review_mode_btn.visible = True
+        review_mode_btn.text = "Tampilan Per Soal"
+        prev_q_btn.disabled = state["current_idx"] <= 0
+        next_q_btn.disabled = state["current_idx"] >= len(questions) - 1
         _refresh_question_indicators()
-        verdict = "Selamat, Anda lulus! 🎉" if res["passed"] else f"Belum lulus (minimal {PASS_PERCENT}%). Pelajari lagi lalu coba kembali."
+
+        verdict = (
+            "Selamat, Anda lulus ujian."
+            if res["passed"]
+            else f"Belum lulus (minimal {PASS_PERCENT}%). Pelajari lagi lalu coba kembali."
+        )
         controls = [
             ft.Container(
                 bgcolor=ft.colors.SURFACE_VARIANT,
                 border=ft.border.all(1, ft.colors.OUTLINE),
-                padding=18,
-                border_radius=10,
+                padding=20,
+                border_radius=12,
                 content=ft.Column(
                     [
                         ft.Text(
                             f"Nilai: {res['percent']:.0f}%  ({res['correct']} dari {res['total']} benar)",
                             size=20,
-                            weight=ft.FontWeight.BOLD,
+                            font_family="monospace",
+                            weight=ft.FontWeight.W_600,
                             color=ft.colors.ON_SURFACE,
                         ),
-                        ft.Text(f"Level: {res.get('level', lvl_name)}", size=13, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE_VARIANT),
-                        ft.Text(f"⏱️ Waktu pengerjaan: {el_str} dari {max_mm:02d}:00", size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                        ft.Text(
+                            f"Level: {res.get('level', lvl_name)}",
+                            size=13,
+                            weight=ft.FontWeight.W_600,
+                            color=ft.colors.ON_SURFACE_VARIANT,
+                        ),
+                        ft.Text(
+                            f"Waktu pengerjaan: {el_str} dari {max_mm:02d}:00",
+                            size=13,
+                            font_family="monospace",
+                            color=ft.colors.ON_SURFACE_VARIANT,
+                        ),
                         ft.Text(verdict, size=14, color=ft.colors.ON_SURFACE),
                     ],
                     spacing=4,
@@ -777,16 +929,26 @@ def get_quiz_view(
             ok, msg = quiz_service.save_result(user["username"], key, res)
             controls.append(ft.Text(msg, size=12, color=ft.colors.ON_SURFACE_VARIANT))
             if res["passed"]:
-                buttons.insert(0, green_button("Lihat sertifikat ❯", lambda e: (setattr(page, "_ug_quiz_token", None), on_certificate(key))))
+                buttons.insert(
+                    0,
+                    green_button("Lihat sertifikat ❯", lambda e: (setattr(page, "_ug_quiz_token", None), on_certificate(key))),
+                )
         else:
-            controls.append(ft.Text("Login untuk menyimpan skor dan mendapatkan sertifikat.", size=13, color=ft.colors.ON_SURFACE_VARIANT))
+            controls.append(
+                ft.Text("Login untuk menyimpan skor dan mendapatkan sertifikat.", size=13, color=ft.colors.ON_SURFACE_VARIANT)
+            )
             buttons.insert(0, green_button("Masuk", lambda e: (setattr(page, "_ug_quiz_token", None), on_login())))
         controls.append(ft.Row(buttons, wrap=True, spacing=8))
         result_box.controls = controls
+        result_box.visible = True
 
+        cur_lang = getattr(page, "_ug_lang", ui_lang)
+        translate_tree(result_box, cur_lang)
+        translate_tree(questions_col, cur_lang)
+        translate_tree(q_nav_bar, cur_lang)
         _open_completion_popup(res, el_str, max_mm)
         if auto_timeout:
-            page.show_snack("⏰ Waktu habis (10 menit)! Jawaban Anda dinilai otomatis.")
+            page.show_snack("Waktu habis (10 menit). Jawaban Anda dinilai otomatis.")
         else:
             page.update()
 
@@ -818,49 +980,18 @@ def get_quiz_view(
 
         threading.Thread(target=_timer_worker, daemon=True).start()
 
-    top_actions = [
-        ft.TextButton(
-            "❮ Semua quiz",
-            on_click=lambda e: (
-                setattr(page, "_ug_quiz_token", None),
-                on_back(),
-            ),
-        )
-    ]
-    if on_tryit:
-        top_actions.append(
-            green_button(
-                "Coba Sendiri ❯",
-                lambda e: (
-                    setattr(page, "_ug_quiz_token", None),
-                    on_tryit(lang["name"], samples.get(lang["name"], samples["Python"])),
-                ),
-            )
-        )
-
-    return ft.Column(
-        [
-            page_banner(
-                f"Quiz {lang['name']}",
-                f"{len(questions)} soal. Waktu 10 menit. Lulus bila nilai minimal {PASS_PERCENT}%.",
-                mobile,
-            ),
-            ft.Container(
-                padding=page_pad(page, mobile, max_width=920),
-                content=ft.Column(
-                    [
-                        ft.Row(top_actions, alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-                        timer_card,
-                        result_box,
-                        *q_controls,
-                        q_nav_bar,
-                    ],
-                    spacing=14,
-                ),
-            ),
-        ],
-        spacing=0,
-        horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+    return ft.Container(
+        padding=page_pad(page, mobile, vertical=16, max_width=920),
+        content=ft.Column(
+            [
+                compact_top_bar,
+                result_box,
+                questions_col,
+                q_nav_bar,
+            ],
+            spacing=12,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+        ),
     )
 
 
@@ -870,6 +1001,7 @@ def get_certificates_view(page: ft.Page, user, mobile: bool, on_login, on_quiz, 
         bgcolor=ft.colors.SURFACE,
         border_color=ft.colors.OUTLINE,
         color=ft.colors.ON_SURFACE,
+        text_style=ft.TextStyle(font_family="monospace", size=13),
         border_radius=8,
         expand=True,
     )
@@ -883,17 +1015,25 @@ def get_certificates_view(page: ft.Page, user, mobile: bool, on_login, on_quiz, 
         else:
             verdict.value = "✗ Kode tidak ditemukan."
             verdict.color = ft.colors.ERROR
+        translate_tree(verdict, getattr(page, "_ug_lang", "id"))
         page.update()
 
     code_box.on_submit = verify
     verify_card = card(
         ft.Column(
             [
-                ft.Text("🔎 Verifikasi sertifikat", size=16, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
-                ft.Row([code_box, green_button("Periksa", verify)], spacing=10),
+                ft.Row(
+                    [
+                        ft.Icon(ft.icons.VERIFIED_OUTLINED, size=18, color=ft.colors.ON_SURFACE_VARIANT),
+                        ft.Text("Verifikasi sertifikat", size=16, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                    ],
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                ft.Row([code_box, green_button("Periksa", verify)], spacing=8),
                 verdict,
             ],
-            spacing=10,
+            spacing=12,
         ),
         bg=ft.colors.SURFACE_VARIANT,
     )
@@ -903,7 +1043,7 @@ def get_certificates_view(page: ft.Page, user, mobile: bool, on_login, on_quiz, 
             card(
                 ft.Column(
                     [
-                        ft.Text("Login untuk melihat sertifikat Anda", size=18, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                        ft.Text("Login untuk melihat sertifikat Anda", size=18, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
                         ft.Text(
                             f"Selesaikan quiz setiap bahasa dengan nilai minimal {PASS_PERCENT}% untuk mendapatkan sertifikat dengan kode verifikasi unik.",
                             size=14,
@@ -911,7 +1051,7 @@ def get_certificates_view(page: ft.Page, user, mobile: bool, on_login, on_quiz, 
                         ),
                         green_button("Masuk / Daftar", lambda e: on_login()),
                     ],
-                    spacing=10,
+                    spacing=12,
                 )
             )
         ]
@@ -932,13 +1072,18 @@ def get_certificates_view(page: ft.Page, user, mobile: bool, on_login, on_quiz, 
                                     ft.Row(
                                         [
                                             lang_logo(l["key"], 22),
-                                            ft.Text(f"Sertifikat {l['name']}", size=16, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                                            ft.Text(
+                                                f"Sertifikat {l['name']}",
+                                                size=16,
+                                                weight=ft.FontWeight.W_600,
+                                                color=ft.colors.ON_SURFACE,
+                                            ),
                                         ],
                                         spacing=8,
                                     ),
-                                    chip(f"Diperoleh - nilai {rec['best']}%")
+                                    chip(f"Diperoleh - nilai {rec['best']}%", mono=True)
                                     if earned
-                                    else chip(f"Terbaik {rec['best']}%" if rec else "Belum ada skor"),
+                                    else chip(f"Terbaik {rec['best']}%" if rec else "Belum ada skor", mono=bool(rec)),
                                 ],
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -954,7 +1099,7 @@ def get_certificates_view(page: ft.Page, user, mobile: bool, on_login, on_quiz, 
             )
         disp_owner = (user.get("full_name") or "").strip() or user["username"]
         body = [
-            ft.Text(f"Sertifikat milik {disp_owner}", size=18, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+            ft.Text(f"Sertifikat milik {disp_owner}", size=18, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
             ft.ResponsiveRow(cards, spacing=16, run_spacing=16),
         ]
 
@@ -977,7 +1122,8 @@ def get_certificate_detail_view(page: ft.Page, user, lang_key: str, mobile: bool
                 [
                     ft.Text("Sertifikat belum tersedia. Lulus quiz terlebih dahulu.", size=16, color=ft.colors.ON_SURFACE),
                     dark_button("❮ Kembali", lambda e: on_back()),
-                ]
+                ],
+                spacing=12,
             ),
         )
 
@@ -987,24 +1133,62 @@ def get_certificate_detail_view(page: ft.Page, user, lang_key: str, mobile: bool
 
     sheet = ft.Container(
         bgcolor=ft.colors.SURFACE,
-        border=ft.border.all(2, ft.colors.PRIMARY),
+        border=ft.border.all(1, ft.colors.OUTLINE),
         border_radius=12,
         padding=ft.padding.symmetric(vertical=32, horizontal=20 if mobile else 48),
         content=ft.Column(
             [
-                ft.Text("🏅", size=44),
-                ft.Text("SERTIFIKAT KELULUSAN", size=24 if not mobile else 20, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE, text_align=ft.TextAlign.CENTER),
+                ft.Container(
+                    width=48,
+                    height=48,
+                    border_radius=12,
+                    bgcolor=ft.colors.SURFACE_VARIANT,
+                    border=ft.border.all(1, ft.colors.OUTLINE),
+                    alignment=ft.alignment.center,
+                    content=ft.Icon(ft.icons.WORKSPACE_PREMIUM_OUTLINED, size=24, color=ft.colors.ON_SURFACE),
+                ),
+                ft.Text(
+                    "Sertifikat Kelulusan",
+                    size=24 if not mobile else 20,
+                    weight=ft.FontWeight.W_700,
+                    color=ft.colors.ON_SURFACE,
+                    text_align=ft.TextAlign.CENTER,
+                ),
                 ft.Text("Platform Belajar UG-Stack", size=13, color=ft.colors.ON_SURFACE_VARIANT),
-                ft.Divider(height=20, color=ft.colors.OUTLINE),
-                ft.Text("Diberikan kepada", size=14, color=ft.colors.ON_SURFACE_VARIANT),
-                ft.Text((user.get("full_name") or "").strip() or cert["username"], size=32 if not mobile else 26, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE, text_align=ft.TextAlign.CENTER),
-                ft.Text(f"telah lulus quiz {cert['lang']} dengan nilai {cert['score']}%", size=16, color=ft.colors.ON_SURFACE, text_align=ft.TextAlign.CENTER),
-                ft.Text(f"Tanggal: {cert['date']}", size=13, color=ft.colors.ON_SURFACE_VARIANT),
-                ft.Container(height=10),
-                ft.Text(f"Kode verifikasi: {cert['id']}", size=14, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE, selectable=True),
+                ft.Divider(height=24, color=ft.colors.OUTLINE),
+                ft.Text("Diberikan kepada", size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                ft.Text(
+                    (user.get("full_name") or "").strip() or cert["username"],
+                    size=32 if not mobile else 24,
+                    weight=ft.FontWeight.W_700,
+                    color=ft.colors.ON_SURFACE,
+                    text_align=ft.TextAlign.CENTER,
+                ),
+                ft.Text(
+                    f"telah lulus quiz {cert['lang']} dengan nilai {cert['score']}%",
+                    size=16,
+                    color=ft.colors.ON_SURFACE,
+                    text_align=ft.TextAlign.CENTER,
+                ),
+                ft.Text(f"Tanggal: {cert['date']}", size=13, font_family="monospace", color=ft.colors.ON_SURFACE_VARIANT),
+                ft.Container(height=8),
+                ft.Container(
+                    bgcolor=ft.colors.SURFACE_VARIANT,
+                    border=ft.border.all(1, ft.colors.OUTLINE),
+                    border_radius=6,
+                    padding=ft.padding.symmetric(horizontal=12, vertical=8),
+                    content=ft.Text(
+                        f"Kode verifikasi: {cert['id']}",
+                        size=13,
+                        font_family="monospace",
+                        weight=ft.FontWeight.W_600,
+                        color=ft.colors.ON_SURFACE,
+                        selectable=True,
+                    ),
+                ),
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=6,
+            spacing=8,
         ),
     )
     return ft.Column(
@@ -1018,16 +1202,18 @@ def get_certificate_detail_view(page: ft.Page, user, lang_key: str, mobile: bool
                         ft.Row(
                             [green_button("Salin kode verifikasi", copy), dark_button("❮ Semua sertifikat", lambda e: on_back())],
                             wrap=True,
-                            spacing=10,
+                            spacing=12,
                         ),
-                        ft.Text("Kode ini dapat diperiksa di halaman Sertifikat (kolom Verifikasi).", size=12, color=ft.colors.ON_SURFACE_VARIANT),
+                        ft.Text(
+                            "Kode ini dapat diperiksa di halaman Sertifikat (kolom Verifikasi).",
+                            size=12,
+                            color=ft.colors.ON_SURFACE_VARIANT,
+                        ),
                     ],
-                    spacing=14,
+                    spacing=16,
                 ),
             ),
         ],
         spacing=0,
         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
     )
-
-

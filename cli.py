@@ -209,16 +209,17 @@ def proses_daftar(io: Console) -> None:
 
 
 def proses_lupa_password(io: Console) -> None:
-    """Ajukan reset password (mahasiswa/dosen); diteruskan ke zetheron.id@gmail.com."""
-    role = (io.ask("Peran (mahasiswa/dosen) [mahasiswa]: ") or "mahasiswa").strip().lower()
-    full_name = io.ask("Nama lengkap: ")
-    ident = io.ask("NPM / Username: ")
-    email = io.ask("Email aktif Anda: ")
-    reason = io.ask("Keterangan (opsional): ")
-    ok, msg, rec = auth.request_password_reset(role, ident, full_name=full_name, email=email, reason=reason)
+    """Reset password mandiri (mahasiswa/dosen) menggunakan kode OTP 6 digit via email (batas 5 menit)."""
+    email = io.ask("Alamat email terdaftar: ")
+    ok, msg, _ = auth.request_password_otp(email)
     io.say(("[OK] " if ok else "[GAGAL] ") + msg)
-    if ok and rec:
-        io.say(f"Tiket #{rec['id']} diarahkan ke {auth.SUPPORT_EMAIL}")
+    if not ok:
+        return
+    otp = io.ask("Kode OTP 6 digit (berlaku 5 menit): ")
+    new_pw = io.ask("Password baru (min. 8, huruf + angka): ")
+    conf_pw = io.ask("Konfirmasi password baru: ")
+    ok2, msg2 = auth.verify_password_otp(email, otp, new_pw, conf_pw)
+    io.say(("[OK] " if ok2 else "[GAGAL] ") + msg2)
 
 
 def paksa_ganti_password(io: Console, user: dict) -> dict:

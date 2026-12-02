@@ -46,15 +46,17 @@ def get_samples(ui_lang: str = "id") -> dict:
 
 
 def create_editor_section(on_tryit_click=None, ui_lang: str = "id", page=None, mobile: bool = False):
-    from components.ui import page_pad
+    from components.ui import keycap, page_pad
 
     samples = get_samples(ui_lang)
     code_text = ft.Text(samples["HTML"], font_family="monospace", color="#E4E4E7", size=13, selectable=True)
     active_lang = {"value": "HTML"}
+    file_label = ft.Text("HTML", size=11, font_family="monospace", weight=ft.FontWeight.W_600, color="#A1A1AA")
 
     def change_tab(lang):
         active_lang["value"] = lang
         code_text.value = samples[lang]
+        file_label.value = lang
         for btn in tab_buttons.controls:
             if btn.text == lang:
                 btn.bgcolor = ft.colors.PRIMARY
@@ -63,8 +65,10 @@ def create_editor_section(on_tryit_click=None, ui_lang: str = "id", page=None, m
                 btn.bgcolor = ft.colors.SURFACE
                 btn.color = ft.colors.ON_SURFACE_VARIANT
         try:
-            code_text.update()
-            tab_buttons.update()
+            if getattr(code_text, "page", None):
+                code_text.update()
+                file_label.update()
+                tab_buttons.update()
         except Exception:
             pass
 
@@ -90,52 +94,85 @@ def create_editor_section(on_tryit_click=None, ui_lang: str = "id", page=None, m
         ],
         scroll=ft.ScrollMode.AUTO,
         spacing=8,
-        alignment=ft.MainAxisAlignment.CENTER,
     )
 
     return ft.Container(
         bgcolor=ft.colors.SURFACE_VARIANT,
-        border=ft.border.only(top=ft.BorderSide(1, ft.colors.OUTLINE), bottom=ft.BorderSide(1, ft.colors.OUTLINE)),
-        padding=page_pad(page, mobile, vertical=40),
+        border=ft.border.only(
+            top=ft.BorderSide(1, ft.colors.OUTLINE),
+            bottom=ft.BorderSide(1, ft.colors.OUTLINE),
+        ),
+        padding=page_pad(page, mobile, vertical=32),
         content=ft.Column(
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
-            spacing=14,
+            spacing=16,
             controls=[
-                ft.Text(
-                    "Apa yang ingin Anda pelajari?",
-                    size=26,
-                    weight=ft.FontWeight.W_700,
-                    color=ft.colors.ON_SURFACE,
-                    text_align=ft.TextAlign.CENTER,
-                ),
-                ft.Text(
-                    "Mulai latihan koding interaktif langsung di browser kamu.",
-                    size=14,
-                    color=ft.colors.ON_SURFACE_VARIANT,
-                    text_align=ft.TextAlign.CENTER,
+                ft.Row(
+                    [
+                        ft.Column(
+                            [
+                                ft.Text(
+                                    "Pratinjau Sintaks & Sandbox Kode",
+                                    size=22 if not mobile else 18,
+                                    weight=ft.FontWeight.W_600,
+                                    color=ft.colors.ON_SURFACE,
+                                ),
+                                ft.Text(
+                                    "Pilih bahasa untuk melihat struktur dasar kode, lalu jalankan langsung di simulator browser.",
+                                    size=14,
+                                    color=ft.colors.ON_SURFACE_VARIANT,
+                                ),
+                            ],
+                            spacing=4,
+                            expand=True,
+                        ),
+                        keycap("SANDBOX"),
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.START,
+                    wrap=True,
                 ),
                 tab_buttons,
                 ft.Container(
                     bgcolor=ft.colors.SURFACE,
                     border_radius=12,
                     border=ft.border.all(1, ft.colors.OUTLINE),
-                    padding=24,
+                    padding=20,
                     content=ft.Column(
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
-                        spacing=14,
+                        spacing=16,
                         controls=[
                             ft.Row(
                                 [
-                                    ft.Text("Contoh Kode:", weight=ft.FontWeight.W_600, size=15, color=ft.colors.ON_SURFACE),
-                                    ft.Icon(ft.icons.CODE, size=18, color=ft.colors.ON_SURFACE_VARIANT),
+                                    ft.Row(
+                                        [
+                                            ft.Icon(ft.icons.TERMINAL, size=18, color=ft.colors.ON_SURFACE_VARIANT),
+                                            ft.Text(
+                                                "Contoh Kode",
+                                                weight=ft.FontWeight.W_600,
+                                                size=15,
+                                                color=ft.colors.ON_SURFACE,
+                                            ),
+                                        ],
+                                        spacing=8,
+                                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                    ),
+                                    ft.Container(
+                                        bgcolor="#0F1117",
+                                        border=ft.border.all(1, "#27272A"),
+                                        border_radius=6,
+                                        padding=ft.padding.symmetric(horizontal=8, vertical=4),
+                                        content=file_label,
+                                    ),
                                 ],
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             ),
                             ft.Container(
                                 bgcolor="#0F1117",
                                 border=ft.border.all(1, "#27272A"),
-                                padding=18,
-                                border_radius=10,
+                                padding=16,
+                                border_radius=8,
                                 content=ft.Column([code_text], spacing=0),
                             ),
                             ft.Row(
@@ -146,7 +183,7 @@ def create_editor_section(on_tryit_click=None, ui_lang: str = "id", page=None, m
                                         color=ft.colors.ON_PRIMARY,
                                         style=ft.ButtonStyle(
                                             shape=ft.RoundedRectangleBorder(radius=8),
-                                            padding=ft.padding.symmetric(horizontal=22, vertical=12),
+                                            padding=ft.padding.symmetric(horizontal=20, vertical=12),
                                             elevation=0,
                                         ),
                                         on_click=handle_tryit,

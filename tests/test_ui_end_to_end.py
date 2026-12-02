@@ -460,142 +460,249 @@ class TestEndToEndUI(unittest.TestCase):
         remaining = auth.list_users(u_adm1)
         self.assertEqual([u["username"] for u in remaining], ["admin"])
 
-    def test_T79_lupa_password_mahasiswa_dan_dosen_ke_email_zetheron(self):
-        """Uji fitur Lupa Password untuk Mahasiswa dan Dosen yang mengirim pesan ke zetheron.id@gmail.com serta diproses di Panel Admin."""
+    def test_T79_lupa_password_otp_6_digit_mahasiswa_dan_dosen(self):
+        """Uji penuh fitur Lupa Password berbasis OTP 6 digit via email (batas 5 menit, hash, maks 5 percobaan, sekali pakai)."""
+        import json
+        import re
+        from unittest.mock import patch
+        import cli
+        from services import sessions, settings
+
+        sent_otps = []
+
+        class FakeSMTPSSL:
+            def __init__(self, host, port, timeout=8, context=None):
+                self.host = host
+                self.port = port
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def login(self, user, pw):
+                self.user = user
+                self.pw = pw
+
+            def send_message(self, msg):
+                plain = msg.get_body(preferencelist=("plain",)).get_content()
+                m = re.search(r"\b(\d{6})\b", plain)
+                sent_otps.append({"to": msg["To"], "code": m.group(1) if m else "", "raw": plain})
+
         orig_run_pending = main.run_pending
         main.run_pending = lambda page: [fn() for fn in getattr(page, "_ug_pending", [])]
         try:
             page = FakePage(width=1280)
             main.main(page)
-
             admin_actor = {"username": "admin", "role": "admin"}
-            auth.register("50421888", "Rahasia123", "Rahasia123", npm="50421888", full_name="Rina Kartika", require_identity=True)
-            auth.create_user(admin_actor, "dosen_bambang", "dosen", "DosenPass123")
 
-            # 1. Buka halaman Login -> klik tombol "🔑 Lupa password?" untuk Mahasiswa
+            # 1. Uji pendaftaran mahasiswa dengan email via UI & pembuatan akun dosen dengan email
             login_btns = find_buttons(page.appbar, "Masuk")
             login_btns[0].on_click(DummyEvent(login_btns[0]))
-            forgot_btns = find_buttons(page.controls[1], "Lupa password")
-            self.assertTrue(forgot_btns, "Tombol Lupa password? harus tersedia di halaman Login")
-            forgot_btns[0].on_click(DummyEvent(forgot_btns[0]))
-            self.assertIsNotNone(page.dialog)
-            self.assertTrue(page.dialog.open)
+            reg_switch = find_buttons(page.controls[1], "Belum punya akun")
+            reg_switch[0].on_click(DummyEvent(reg_switch[0]))
+            reg_tfs = [c for c in walk_controls(page.controls[1]) if isinstance(c, ft.TextField) and getattr(c, "visible", True) is not False]
+            self.assertEqual(len(reg_tfs), 5)
+            reg_tfs[0].value = "Rina Kartika"
+            reg_tfs[1].value = "50421888"
+            reg_tfs[2].value = "Rahasia123"
+            reg_tfs[3].value = "Rahasia123"
+            reg_tfs[4].value = "rina@student.gunadarma.ac.id"
+            reg_submit = [b for b in find_buttons(page.controls[1], "Daftar") if isinstance(b, ft.ElevatedButton)]
+            reg_submit[0].on_click(DummyEvent(reg_submit[0]))
 
-            dlg_tfs = [c for c in walk_controls(page.dialog) if isinstance(c, ft.TextField)]
-            self.assertEqual(len(dlg_tfs), 4)
-            dlg_tfs[0].value = "Rina Kartika"
-            dlg_tfs[1].value = "50421888"
-            dlg_tfs[2].value = "rina@student.gunadarma.ac.id"
-            dlg_tfs[3].value = "Mohon reset password mahasiswa saya."
-            submit_reset_btns = find_buttons(page.dialog, "Kirim Permintaan Reset")
-            self.assertTrue(submit_reset_btns)
-            submit_reset_btns[0].on_click(DummyEvent(submit_reset_btns[0]))
-
-            # Pastikan tombol Kirim via Aplikasi Email (zetheron.id@gmail.com) muncul dan membuka mailto:zetheron.id@gmail.com
-            mailto_btns = find_buttons(page.dialog, "zetheron.id@gmail.com")
-            self.assertTrue(mailto_btns)
-            mailto_btns[0].on_click(DummyEvent(mailto_btns[0]))
-            self.assertTrue(page.launched_url.startswith("mailto:zetheron.id@gmail.com?"))
-            self.assertIn("50421888", page.launched_url)
-
-            # 2. Ajukan Lupa Password untuk Dosen
-            ok_dsn, msg_dsn, rec_dsn = auth.request_password_reset(
-                role="dosen",
-                identifier="dosen_bambang",
-                full_name="Dr Bambang",
+            ok_dsn_create, _, _ = auth.create_user(
+                admin_actor,
+                "dosen_bambang",
+                "dosen",
+                "DosenPass123",
                 email="bambang@staff.gunadarma.ac.id",
-                reason="Lupa password akun dosen",
             )
-            self.assertTrue(ok_dsn, msg_dsn)
-            self.assertEqual(rec_dsn["to_email"], "zetheron.id@gmail.com")
-            self.assertIn("zetheron.id@gmail.com", rec_dsn["mailto_url"])
+            self.assertTrue(ok_dsn_create)
 
-            # Pastikan tercatat di daftar permintaan lupa password Admin
-            reqs = auth.list_password_resets(admin_actor)
-            self.assertEqual(len(reqs), 2)
-            self.assertEqual({r["role"] for r in reqs}, {"mahasiswa", "dosen"})
-
-            # 3. Login sebagai Admin, buka tab Pengguna, dan klik "Proses & Reset Password"
-            tfs = [c for c in walk_controls(page.controls[1]) if isinstance(c, ft.TextField) and getattr(c, "visible", True) is not False]
-            for tf in tfs:
-                if getattr(tf, "password", False):
-                    tf.value = "UGStack_Admin_Rahasia_Gunadarma_2026!"
-                else:
-                    tf.value = "admin"
-            submit_btns = [b for b in find_buttons(page.controls[1], "Masuk") if isinstance(b, ft.ElevatedButton)]
-            submit_btns[0].on_click(DummyEvent(submit_btns[0]))
-
-            user_tab_btns = find_buttons(page.controls[1], "Pengguna")
-            user_tab_btns[0].on_click(DummyEvent(user_tab_btns[0]))
-            proc_btns = find_buttons(page.controls[1], "Proses & Reset Password")
-            self.assertGreaterEqual(len(proc_btns), 2)
-            proc_btns[0].on_click(DummyEvent(proc_btns[0]))
-            temp_pw_dsn = page.clipboard
-            self.assertTrue(len(temp_pw_dsn) >= 8)
-
-            # Dosen dapat login dengan password sementara hasil reset dalam batas waktu 10 menit
-            ok_login_dsn, _, u_dsn = auth.login("dosen_bambang", temp_pw_dsn, expected_role="dosen")
-            self.assertTrue(ok_login_dsn)
-            self.assertTrue(u_dsn["must_change"])
-
-            # 4. Uji klik tombol "Setuju" dari email zetheron.id@gmail.com (otomatis kirim email reset password 10 menit)
-            mhs_req = next(r for r in reqs if r["role"] == "mahasiswa")
-            self.assertIn("/api/reset-approve?", mhs_req["approve_url"])
-            status_code, html_out = main.handle_reset_approve_html(mhs_req["id"], mhs_req["approve_token"])
-            self.assertEqual(status_code, 200)
-            self.assertIn("Reset Password Disetujui (Berlaku 10 Menit)", html_out)
-
-            t0 = 1_700_000_000.0
-            ok_app, msg_app, approved_rec = auth.approve_password_reset_by_token(
-                mhs_req["id"],
-                mhs_req["approve_token"],
-                now=t0,
+            # 2. Tolak email kosong, format salah, email tidak terdaftar, dan email duplikat
+            self.assertFalse(auth.request_password_otp("")[0])
+            self.assertFalse(auth.request_password_otp("bukan-email")[0])
+            ok_unreg, msg_unreg, _ = auth.request_password_otp("asing@student.gunadarma.ac.id")
+            self.assertFalse(ok_unreg)
+            self.assertIn("tidak terdaftar", msg_unreg)
+            self.assertFalse(
+                auth.register("50421889", "Rahasia123", "Rahasia123", npm="50421889", full_name="Budi Lain", require_identity=True, email="rina@student.gunadarma.ac.id")[0]
             )
-            self.assertTrue(ok_app, msg_app)
-            self.assertEqual(approved_rec["expires_in_minutes"], 10)
-            self.assertEqual(approved_rec["expires_at"], t0 + 600)
 
-            # Login / reset setelah 10 menit (601 detik) otomatis ditolak karena kedaluwarsa
-            ok_exp_login, msg_exp_login, _ = auth.login(
-                "50421888",
-                approved_rec["temp_password"],
-                expected_role="mahasiswa",
-                npm="50421888",
-                full_name="Rina Kartika",
-                now=t0 + 601,
-            )
-            self.assertFalse(ok_exp_login)
-            self.assertIn("10 menit", msg_exp_login)
+            # 3. Fallback ramah tanpa crash bila SMTP lokal belum dikonfigurasi
+            ok_local_fb, msg_local_fb, info_fb = auth.request_password_otp("bambang@staff.gunadarma.ac.id", now=1_700_000_000.0)
+            self.assertTrue(ok_local_fb)
+            self.assertEqual(info_fb["delivery"], "smtp_belum_diatur")
+            self.assertIn("SMTP", msg_local_fb)
 
-            ok_exp_rst, msg_exp_rst = auth.complete_password_reset(
-                "50421888",
-                approved_rec["reset_token"],
-                "PasswordBaru123",
-                "PasswordBaru123",
-                now=t0 + 601,
-            )
-            self.assertFalse(ok_exp_rst)
-            self.assertIn("10 menit", msg_exp_rst)
+            # 4. Aktifkan konfigurasi SMTP dan uji alur UI 2 langkah untuk Mahasiswa (termasuk buka lockout & cabut sesi)
+            ok_smtp, _ = settings.set_smtp_config(admin_actor, "noreply@gunadarma.ac.id", "SecretSmtpPass99")
+            self.assertTrue(ok_smtp)
+            self.assertNotIn("SecretSmtpPass99", json.dumps(storage.load_json("activity_log.json", [])))
 
-            # Dalam batas 10 menit (mis. menit ke-5 / +300 detik), mahasiswa berhasil mengganti password dengan kode reset
-            ok_valid_rst, msg_valid_rst = auth.complete_password_reset(
-                "50421888",
-                approved_rec["reset_token"],
-                "PasswordBaru123",
-                "PasswordBaru123",
-                now=t0 + 300,
-            )
-            self.assertTrue(ok_valid_rst, msg_valid_rst)
-            ok_new_login, _, u_mhs_new = auth.login(
-                "50421888",
-                "PasswordBaru123",
-                expected_role="mahasiswa",
-                npm="50421888",
-                full_name="Rina Kartika",
-                now=t0 + 5000,
-            )
-            self.assertTrue(ok_new_login)
-            self.assertFalse(u_mhs_new["must_change"])
+            for _ in range(auth.MAX_ATTEMPTS):
+                auth.login("50421888", "SalahPassword9", expected_role="mahasiswa", npm="50421888", full_name="Rina Kartika")
+            self.assertIn("terkunci", auth.login("50421888", "Rahasia123", expected_role="mahasiswa", npm="50421888", full_name="Rina Kartika")[1])
+            old_session_tok = sessions.create({"username": "50421888", "role": "mahasiswa"})
+            self.assertIsNotNone(sessions.restore(old_session_tok))
+
+            with patch("services.auth.smtplib.SMTP_SSL", FakeSMTPSSL):
+                forgot_btns = find_buttons(page.controls[1], "Lupa password")
+                self.assertTrue(forgot_btns)
+                forgot_btns[0].on_click(DummyEvent(forgot_btns[0]))
+                self.assertIsNotNone(page.dialog)
+                self.assertTrue(page.dialog.open)
+
+                # Langkah 1: masukkan email valid -> otomatis pindah ke Langkah 2
+                step1_tfs = [c for c in walk_controls(page.dialog) if isinstance(c, ft.TextField)]
+                self.assertEqual(len(step1_tfs), 1)
+                step1_tfs[0].value = "rina@student.gunadarma.ac.id"
+                send_otp_btns = find_buttons(page.dialog, "Kirim Kode OTP")
+                self.assertTrue(send_otp_btns)
+                send_otp_btns[0].on_click(DummyEvent(send_otp_btns[0]))
+
+                self.assertEqual(len(sent_otps), 1)
+                otp_mhs = sent_otps[-1]["code"]
+                self.assertEqual(len(otp_mhs), 6)
+                self.assertTrue(otp_mhs.isdigit())
+
+                # Pastikan OTP TIDAK tersimpan polos di password_resets.json maupun activity_log.json
+                raw_resets = json.dumps(storage.load_json(auth.RESET_REQUESTS_FILE, []))
+                raw_logs = json.dumps(storage.load_json("activity_log.json", []))
+                self.assertNotIn(otp_mhs, raw_resets)
+                self.assertNotIn(otp_mhs, raw_logs)
+                reset_rows = storage.load_json(auth.RESET_REQUESTS_FILE, [])
+                self.assertTrue(reset_rows[-1].get("otp_hash"))
+                self.assertNotEqual(reset_rows[-1]["otp_hash"], otp_mhs)
+
+                # Uji cooldown kirim ulang kode (< 60 detik ditolak)
+                resend_btns = find_buttons(page.dialog, "Kirim ulang kode")
+                self.assertTrue(resend_btns)
+                resend_btns[0].on_click(DummyEvent(resend_btns[0]))
+                self.assertEqual(len(sent_otps), 1)
+
+                # Langkah 2: masukkan OTP 6 digit + password baru -> dialog tertutup, sesi lama dicabut, lockout dibuka
+                step2_tfs = [c for c in walk_controls(page.dialog) if isinstance(c, ft.TextField)]
+                self.assertEqual(len(step2_tfs), 3)
+                step2_tfs[0].value = otp_mhs
+                step2_tfs[1].value = "PasswordBaru123"
+                step2_tfs[2].value = "PasswordBaru123"
+                verify_btns = find_buttons(page.dialog, "Verifikasi & Simpan")
+                self.assertTrue(verify_btns)
+                verify_btns[0].on_click(DummyEvent(verify_btns[0]))
+                self.assertFalse(page.dialog.open)
+
+                self.assertNotIn("PasswordBaru123", json.dumps(storage.load_json("activity_log.json", [])))
+                self.assertIsNone(sessions.restore(old_session_tok))
+
+                ok_new_login, _, u_rina = auth.login(
+                    "50421888",
+                    "PasswordBaru123",
+                    expected_role="mahasiswa",
+                    npm="50421888",
+                    full_name="Rina Kartika",
+                )
+                self.assertTrue(ok_new_login)
+                self.assertFalse(u_rina["must_change"])
+
+                # Tolak pemakaian ulang OTP yang sudah dipakai
+                ok_reuse, msg_reuse = auth.verify_password_otp(
+                    "rina@student.gunadarma.ac.id",
+                    otp_mhs,
+                    "PasswordLain999",
+                    "PasswordLain999",
+                )
+                self.assertFalse(ok_reuse)
+                self.assertIn("tidak valid", msg_reuse)
+
+                # 5. Uji batas waktu 5 menit (300 detik), OTP salah, dan batas maks 5 kali gagal pada akun Dosen
+                t0 = 1_800_000_000.0
+                ok_d1, _, _ = auth.request_password_otp("bambang@staff.gunadarma.ac.id", now=t0)
+                self.assertTrue(ok_d1)
+                otp_dsn_1 = sent_otps[-1]["code"]
+
+                # Cooldown 60 detik: ditolak pada t0 + 30, diterima pada t0 + 61
+                self.assertFalse(auth.request_password_otp("bambang@staff.gunadarma.ac.id", now=t0 + 30)[0])
+
+                # Kedaluwarsa setelah > 300 detik (t0 + 301)
+                ok_exp, msg_exp = auth.verify_password_otp(
+                    "bambang@staff.gunadarma.ac.id",
+                    otp_dsn_1,
+                    "DosenBaru123",
+                    "DosenBaru123",
+                    now=t0 + 301,
+                )
+                self.assertFalse(ok_exp)
+                self.assertIn("5 menit", msg_exp)
+
+                # Minta OTP baru lalu gagal 5 kali berturut-turut -> OTP otomatis hangus
+                ok_d2, _, _ = auth.request_password_otp("bambang@staff.gunadarma.ac.id", now=t0 + 305)
+                self.assertTrue(ok_d2)
+                otp_dsn_2 = sent_otps[-1]["code"]
+                wrong_code = "999999" if otp_dsn_2 != "999999" else "000000"
+                for _ in range(4):
+                    ok_w, msg_w = auth.verify_password_otp(
+                        "bambang@staff.gunadarma.ac.id",
+                        wrong_code,
+                        "DosenBaru123",
+                        "DosenBaru123",
+                        now=t0 + 310,
+                    )
+                    self.assertFalse(ok_w)
+                    self.assertIn("Sisa percobaan", msg_w)
+                ok_w5, msg_w5 = auth.verify_password_otp(
+                    "bambang@staff.gunadarma.ac.id",
+                    wrong_code,
+                    "DosenBaru123",
+                    "DosenBaru123",
+                    now=t0 + 311,
+                )
+                self.assertFalse(ok_w5)
+                self.assertIn("5 kali", msg_w5)
+                # Percobaan ke-6 dengan kode benar sekalipun tetap ditolak karena sudah hangus
+                self.assertFalse(
+                    auth.verify_password_otp(
+                        "bambang@staff.gunadarma.ac.id",
+                        otp_dsn_2,
+                        "DosenBaru123",
+                        "DosenBaru123",
+                        now=t0 + 312,
+                    )[0]
+                )
+
+                # Minta OTP baru & verifikasi tepat pada batas <= 300 detik (+300s) -> berhasil, serta uji CLI menu 4
+                ok_d3, _, _ = auth.request_password_otp("bambang@staff.gunadarma.ac.id", now=t0 + 400)
+                self.assertTrue(ok_d3)
+                otp_dsn_3 = sent_otps[-1]["code"]
+                ok_exact, _ = auth.verify_password_otp(
+                    "bambang@staff.gunadarma.ac.id",
+                    otp_dsn_3,
+                    "DosenBaru123",
+                    "DosenBaru123",
+                    now=t0 + 700,
+                )
+                self.assertTrue(ok_exact)
+                ok_dsn_login, _, u_dsn = auth.login("dosen_bambang", "DosenBaru123", expected_role="dosen")
+                self.assertTrue(ok_dsn_login)
+                self.assertFalse(u_dsn["must_change"])
+
+                # Uji menu 4 (Lupa password) di CLI
+                cli_steps = ["4", "bambang@staff.gunadarma.ac.id", "", "DosenCli999", "DosenCli999", "0"]
+                step_idx = {"i": 0}
+
+                def cli_input(_prompt):
+                    i = step_idx["i"]
+                    step_idx["i"] += 1
+                    if i == 2:
+                        return sent_otps[-1]["code"]
+                    return cli_steps[i]
+
+                cli_out = []
+                cli.run(cli.Console(cli_input, cli_out.append))
+                self.assertIn("Password baru berhasil disimpan", "\n".join(cli_out))
+                self.assertTrue(auth.login("dosen_bambang", "DosenCli999", expected_role="dosen")[0])
         finally:
             main.run_pending = orig_run_pending
 
@@ -741,6 +848,66 @@ class TestEndToEndUI(unittest.TestCase):
             page_texts = " ".join(str(getattr(c, "value", "") or "") for c in walk_controls(page.controls[1]) if isinstance(c, ft.Text))
             self.assertIn("Kunci Jawaban:", page_texts)
             self.assertIn("Penjelasan:", page_texts)
+
+            # 5. Uji navigasi pembahasan per soal pasca-submit (Lihat Kunci Jawaban & Penjelasan + toggle Tampilan Per Soal / Tampilkan Semua)
+            ans_key_btns = find_buttons(page.dialog, "Lihat Kunci Jawaban")
+            self.assertTrue(ans_key_btns)
+            ans_key_btns[0].on_click(DummyEvent(ans_key_btns[0]))
+            self.assertFalse(page.dialog.open)
+            self.assertEqual([c.visible for c in q_cards].count(True), 1)
+            self.assertTrue(q_cards[0].visible)
+            next_btns = find_buttons(page.controls[1], "Selanjutnya")
+            next_btns[0].on_click(DummyEvent(next_btns[0]))
+            self.assertTrue(q_cards[1].visible)
+            show_all_btns = find_buttons(page.controls[1], "Tampilkan Semua")
+            self.assertTrue(show_all_btns)
+            show_all_btns[0].on_click(DummyEvent(show_all_btns[0]))
+            self.assertTrue(all(c.visible for c in q_cards))
+        finally:
+            main.run_pending = orig_run_pending
+
+    def test_T82_beranda_c_dan_jquery_serta_prominensi_quiz_mobile_hud(self):
+        """Uji kartu bahasa C & jQuery di Beranda (tanpa double-trigger), prominensi tombol quiz, dan HUD ringkas di mobile."""
+        from views.home import COURSES
+
+        course_names = [c[0] for c in COURSES]
+        self.assertIn("C", course_names)
+        self.assertIn("jQuery", course_names)
+
+        orig_run_pending = main.run_pending
+        main.run_pending = lambda p: None
+        try:
+            page = FakePage(width=1280)
+            main.main(page)
+            c_btns = find_buttons(page.controls[1], "Pelajari C")
+            self.assertTrue(c_btns)
+            c_btns[0].on_click(DummyEvent(c_btns[0]))
+            lesson_texts = " ".join(str(getattr(c, "value", "") or "") for c in walk_controls(page.controls[1]) if isinstance(c, ft.Text))
+            self.assertIn("Tutorial C", lesson_texts)
+
+            # Uji mobile quiz HUD default ringkas & prominensi tombol Periksa jawaban (sekunder di soal 1 -> utama di soal 20)
+            page.width = 480
+            ex_btns = [m for m in getattr(page.appbar.actions[-1], "items", []) if getattr(m, "text", "") == "Latihan"]
+            if ex_btns:
+                ex_btns[0].on_click(DummyEvent(ex_btns[0]))
+            else:
+                page.width = 1280
+                page.on_resize(DummyEvent())
+                find_buttons(page.appbar, "Latihan")[0].on_click(DummyEvent())
+                page.width = 480
+                page.on_resize(DummyEvent())
+
+            start_btns = find_buttons(page.controls[1], "Mulai quiz")
+            start_btns[0].on_click(DummyEvent(start_btns[0]))
+            huds = [c for c in page.overlay if getattr(c, "data", None) == "ug_quiz_hud"]
+            self.assertEqual(len(huds), 1)
+            self.assertFalse(huds[0].content.controls[1].visible)
+
+            check_btn = find_buttons(page.controls[1], "Periksa jawaban")[0]
+            self.assertEqual(check_btn.bgcolor, ft.colors.SURFACE)
+            hud_boxes = [c for c in walk_controls(huds[0]) if isinstance(c, ft.Container) and str(getattr(c, "tooltip", "")).startswith("Soal ")]
+            hud_boxes[19].on_click(DummyEvent(hud_boxes[19]))
+            self.assertEqual(check_btn.bgcolor, ft.colors.PRIMARY)
         finally:
             main.run_pending = orig_run_pending
 

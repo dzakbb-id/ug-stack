@@ -18,9 +18,18 @@ def validate_username(username: str):
 def validate_email(email: str):
     clean = (email or "").strip()
     if not clean:
-        return False, "Email wajib diisi untuk menerima balasan password."
+        return False, "Alamat email wajib diisi."
     if len(clean) > 100 or not _EMAIL_RE.match(clean):
         return False, "Format email tidak valid (contoh: nama@student.gunadarma.ac.id)."
+    return True, ""
+
+
+def validate_otp(otp: str):
+    clean = (otp or "").replace(" ", "").replace("-", "").strip()
+    if not clean:
+        return False, "Kode OTP 6 digit wajib diisi."
+    if len(clean) != 6 or not clean.isdigit():
+        return False, "Kode OTP harus berupa 6 digit angka."
     return True, ""
 
 

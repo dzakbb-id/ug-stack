@@ -1,9 +1,11 @@
 """Halaman Simulasi Real-Time: Live Code Sandbox & Visualizer Algoritma Step-by-Step."""
 import inspect
+
 import flet as ft
+
 from components.code_editor import SAMPLES, get_samples
 from components.i18n_ui import translate_tree
-from components.ui import GREEN, card, chip, green_button, pad, page_banner, page_pad, section_heading
+from components.ui import GREEN, card, chip, green_button, keycap, pad, page_banner, page_pad, section_heading
 from content.languages import find_lang
 from services import simulator
 from services.i18n import translate
@@ -30,7 +32,7 @@ def create_simulator_cards(lang_name: str = "Python", initial_code: str = None, 
         "",
         font_family="monospace",
         size=13,
-        color="#FAFAFA",
+        color="#E4E4E7",
         selectable=True,
     )
 
@@ -107,6 +109,7 @@ def create_simulator_cards(lang_name: str = "Python", initial_code: str = None, 
         value="42, 15, 8, 99, 23, 4, 16, 55",
         bgcolor=ft.colors.SURFACE_VARIANT,
         border_color=ft.colors.OUTLINE,
+        text_style=ft.TextStyle(font_family="monospace", size=13),
         border_radius=8,
     )
     target_tf = ft.TextField(
@@ -114,9 +117,10 @@ def create_simulator_cards(lang_name: str = "Python", initial_code: str = None, 
         value="23",
         bgcolor=ft.colors.SURFACE_VARIANT,
         border_color=ft.colors.OUTLINE,
+        text_style=ft.TextStyle(font_family="monospace", size=13),
         border_radius=8,
     )
-    algo_summary = ft.Text("", weight=ft.FontWeight.BOLD, size=13, color=ft.colors.ON_SURFACE)
+    algo_summary = ft.Text("", weight=ft.FontWeight.W_600, font_family="monospace", size=13, color=ft.colors.ON_SURFACE)
     algo_steps_col = ft.Column(spacing=8)
 
     def run_algo(e=None):
@@ -131,7 +135,7 @@ def create_simulator_cards(lang_name: str = "Python", initial_code: str = None, 
             ft.Container(
                 bgcolor=ft.colors.SURFACE_VARIANT,
                 border=ft.border.all(1, ft.colors.OUTLINE),
-                padding=10,
+                padding=12,
                 border_radius=8,
                 content=ft.Text(translate(st, cur_l), font_family="monospace", size=12, color=ft.colors.ON_SURFACE),
             )
@@ -154,20 +158,20 @@ def create_simulator_cards(lang_name: str = "Python", initial_code: str = None, 
             [
                 ft.Row(
                     [
-                        section_heading("Contoh Kode:"),
-                        ft.Row([lang_dd, green_button("Jalankan ❯", run_editor)], spacing=10, wrap=True),
+                        section_heading("Contoh Kode", icon=ft.icons.TERMINAL),
+                        ft.Row([lang_dd, green_button("Jalankan ❯", run_editor)], spacing=8, wrap=True),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     wrap=True,
                 ),
                 code_tf,
-                ft.Text("Hasil Eksekusi Output:", weight=ft.FontWeight.BOLD, size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                ft.Text("Hasil Eksekusi Output", weight=ft.FontWeight.W_600, size=13, color=ft.colors.ON_SURFACE_VARIANT),
                 ft.Container(
                     bgcolor="#0F1117",
                     border=ft.border.all(1, "#27272A"),
                     padding=16,
-                    border_radius=10,
+                    border_radius=8,
                     content=ft.Column([output_text], spacing=0),
                 ),
             ],
@@ -181,7 +185,7 @@ def create_simulator_cards(lang_name: str = "Python", initial_code: str = None, 
             [
                 ft.Row(
                     [
-                        section_heading("Simulasi"),
+                        section_heading("Simulasi", icon=ft.icons.FUNCTIONS),
                         green_button("Jalankan ❯", run_algo),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -193,8 +197,8 @@ def create_simulator_cards(lang_name: str = "Python", initial_code: str = None, 
                         ft.Column([arr_tf], col={"xs": 12, "sm": 5}),
                         ft.Column([target_tf], col={"xs": 12, "sm": 2}),
                     ],
-                    spacing=10,
-                    run_spacing=10,
+                    spacing=8,
+                    run_spacing=8,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
                 algo_summary,
@@ -256,13 +260,13 @@ def get_tryit_view(*args, **kwargs) -> ft.Control:
         [
             page_banner("Ruang Kode UG-Stack", "Ruang eksperimen kode", mobile),
             ft.Container(
-                padding=page_pad(page, mobile, vertical=28, max_width=1160),
+                padding=page_pad(page, mobile, vertical=24, max_width=1160),
                 content=ft.Column(
                     [
                         ft.Row(
                             [
                                 ft.TextButton("❮ Kembali", on_click=handle_back),
-                                chip("Coba Ruang Kode"),
+                                keycap("SANDBOX"),
                             ],
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             wrap=True,

@@ -17,6 +17,8 @@ _CHILD_SINGLE = ("content", "title", "leading", "subtitle", "trailing", "suffix"
 
 
 def _set(obj, attr: str, lang: str) -> None:
+    if getattr(obj, "_ug_no_tr", False):
+        return
     try:
         value = getattr(obj, attr, None)
         if isinstance(value, str) and value:

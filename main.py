@@ -55,7 +55,7 @@ def main(page: ft.Page):
             surface="#FFFFFF",
             on_surface="#0F172A",
             surface_variant="#F4F4F5",
-            on_surface_variant="#64748B",
+            on_surface_variant="#475569",
             outline="#E4E4E7",
             outline_variant="#F1F5F9",
             error="#DC2626",
@@ -333,7 +333,7 @@ def main(page: ft.Page):
             return None
         try:
             ids = [m["id"] for m in module_service.list_modules()]
-            return f"📈 {progress.percent(progress.get_done(user['username']), ids):.0f}% progres"
+            return f"{progress.percent(progress.get_done(user['username']), ids):.0f}% progres"
         except StorageError:
             return None
 
@@ -445,21 +445,8 @@ def main(page: ft.Page):
             render()
 
     def try_admin_from_route():
-        """Tautan khusus admin dari generator atau tautan persetujuan reset password (/api/reset-approve?id=...&token=...)."""
+        """Tautan khusus admin dari generator kode berputar 60 detik."""
         route = getattr(page, "route", "") or ""
-        if "reset-approve" in route or ("id=" in route and "token=" in route):
-            try:
-                import urllib.parse as _up
-                q_part = route.split("?", 1)[1] if "?" in route else route.lstrip("/")
-                qs = _up.parse_qs(q_part)
-                rid = int((qs.get("id") or ["0"])[0])
-                tok = (qs.get("token") or [""])[0]
-                if rid and tok:
-                    ok_r, msg_r, _ = auth.approve_password_reset_by_token(rid, tok)
-                    show_snack(msg_r)
-                    return
-            except Exception:
-                pass
         if "key=" in route and "admin" in route.lower():
             ok, msg, user = auth.login_admin("admin", route)
             if ok:
@@ -479,73 +466,6 @@ def main(page: ft.Page):
         show_snack(msg)
 
 
-def handle_reset_approve_html(req_id: int, token: str) -> tuple[int, str]:
-    """Proses klik tombol 'Setuju' dari email zetheron.id@gmail.com dan kembalikan(status_code, html)."""
-    ok, msg, rec = auth.approve_password_reset_by_token(int(req_id or 0), str(token or ""))
-    if not ok or not rec:
-        html = (
-            "<!doctype html><html><head><meta charset='utf-8'><title>UGStack Reset Password</title></head>"
-            "<body style='font-family:Inter,system-ui,sans-serif;padding:32px;background:#0A0A0A;color:#FAFAFA;'>"
-            "<div style='max-width:520px;margin:0 auto;padding:24px;background:#121212;border:1px solid #262626;border-radius:10px;'>"
-            f"<h2 style='color:#EF4444;margin-top:0;'>✗ Gagal Menyetujui Reset Password</h2><p style='color:#A1A1AA;'>{msg}</p>"
-            "</div></body></html>"
-        )
-        return 400, html
-
-    reply_gmail = rec.get("reply_gmail_url", "")
-    reply_mailto = rec.get("reply_mailto", "")
-    html = (
-        "<!doctype html><html><head><meta charset='utf-8'><title>Reset Password Disetujui</title></head>"
-        "<body style='font-family:Inter,system-ui,-apple-system,sans-serif;padding:32px;background:#09090B;color:#F4F4F5;'>"
-        "<div style='max-width:560px;margin:0 auto;padding:28px;background:#111113;border:1px solid #27272A;border-radius:12px;'>"
-        "<h2 style='color:#F4F4F5;margin-top:0;'>✅ Reset Password Disetujui (Berlaku 10 Menit)</h2>"
-        f"<p style='color:#A1A1AA;'>{msg}</p>"
-        f"<p style='line-height:1.7;'>Username / NPM: <b>{rec.get('matched_username', '')}</b><br>"
-        f"Password Sementara (10 Menit): <b style='color:#F4F4F5;background:#27272A;padding:2px 8px;border-radius:6px;'>{rec.get('temp_password', '')}</b><br>"
-        f"Kode Reset (10 Menit): <code>{rec.get('reset_token', '')}</code><br>"
-        f"Email Tujuan: <b>{rec.get('email', '')}</b></p>"
-        f"<div style='margin-top:20px;'>"
-        f"<a href='{reply_gmail}' style='display:inline-block;padding:10px 18px;background:#FAFAFA;color:#09090B;text-decoration:none;border-radius:8px;font-weight:600;margin-right:8px;'>📧 Buka Balasan Gmail</a>"
-        f"<a href='{reply_mailto}' style='display:inline-block;padding:10px 18px;background:#18181B;color:#F4F4F5;border:1px solid #27272A;text-decoration:none;border-radius:8px;'>✉️ Buka Aplikasi Email</a>"
-        f"</div></div></body></html>"
-    )
-    return 200, html
-
-
-def _install_reset_approve_hook() -> None:
-    """Pasang route /api/reset-approve langsung pada FletStaticFiles agar berjalan di ft.app() maupun ASGI."""
-    try:
-        import urllib.parse as _up
-        from fastapi.responses import HTMLResponse
-        from flet.fastapi.flet_static_files import FletStaticFiles
-
-        if getattr(FletStaticFiles, "_ug_reset_hooked", False):
-            return
-        orig_call = FletStaticFiles.__call__
-
-        async def _wrapped_call(self, scope, receive, send):
-            if scope.get("type") == "http" and scope.get("path", "").rstrip("/") == "/api/reset-approve":
-                qs = _up.parse_qs(scope.get("query_string", b"").decode("utf-8", errors="ignore"))
-                try:
-                    rid = int((qs.get("id") or ["0"])[0])
-                except ValueError:
-                    rid = 0
-                tok = (qs.get("token") or [""])[0]
-                code, html = handle_reset_approve_html(rid, tok)
-                resp = HTMLResponse(content=html, status_code=code)
-                await resp(scope, receive, send)
-                return
-            await orig_call(self, scope, receive, send)
-
-        FletStaticFiles.__call__ = _wrapped_call
-        FletStaticFiles._ug_reset_hooked = True
-    except Exception:
-        pass
-
-
-_install_reset_approve_hook()
-
-
 def _make_asgi_app():
     """Aplikasi ASGI untuk Vercel (variabel VERCEL) atau server ASGI lain (UG_ASGI=1).
     Vercel mencari variabel tingkat atas bernama `app` di main.py. Pada penggunaan lain (komputer, APK) mengembalikan None."""
@@ -555,21 +475,11 @@ def _make_asgi_app():
         import flet.fastapi as flet_fastapi
     except ImportError:
         import flet_fastapi
-    asgi = flet_fastapi.app(
+    return flet_fastapi.app(
         main,
         upload_dir=UPLOAD_DIR,
         secret_key=os.environ.get("FLET_SECRET_KEY", "ugstack-upload-secret-2026"),
     )
-    try:
-        from fastapi.responses import HTMLResponse
-
-        @asgi.get("/api/reset-approve")
-        async def _reset_approve_endpoint(id: int = 0, token: str = ""):
-            code, html = handle_reset_approve_html(id, token)
-            return HTMLResponse(content=html, status_code=code)
-    except Exception:
-        pass
-    return asgi
 
 
 app = _make_asgi_app()

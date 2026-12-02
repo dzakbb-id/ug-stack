@@ -14,6 +14,7 @@ from components.ui import (
     create_footer,
     dark_button,
     green_button,
+    keycap,
     lang_logo,
     page_banner,
     page_pad,
@@ -27,39 +28,47 @@ from services.content_search import search_content
 
 _APP_BTN_STYLE = ft.ButtonStyle(
     shape=ft.RoundedRectangleBorder(radius=8),
-    padding=ft.padding.symmetric(horizontal=18, vertical=10),
+    padding=ft.padding.symmetric(horizontal=16, vertical=12),
     elevation=0,
 )
 
 COURSES = [
-    ("HTML", "The building blocks of every webpage", ft.colors.SURFACE_VARIANT),
-    ("CSS", "Style and layout for web pages", ft.colors.SURFACE_VARIANT),
-    ("JavaScript", "Interactive and dynamic web pages", ft.colors.SURFACE_VARIANT),
-    ("Python", "Popular language for web, data & AI", ft.colors.SURFACE_VARIANT),
-    ("SQL", "Query and manage databases", ft.colors.SURFACE_VARIANT),
-    ("PHP", "A web server programming language", ft.colors.SURFACE_VARIANT),
-    ("jQuery", "A JS library for developing web pages", ft.colors.SURFACE_VARIANT),
-    ("Java", "Object-oriented programming language", ft.colors.SURFACE_VARIANT),
-    ("C++", "A powerful general-purpose language", ft.colors.SURFACE_VARIANT),
-    ("C#", "A multi-paradigm programming language", ft.colors.SURFACE_VARIANT),
-    ("React", "Building user interfaces for web", ft.colors.SURFACE_VARIANT),
-    ("MySQL", "Relational database management system", ft.colors.SURFACE_VARIANT),
+    ("HTML", "Struktur dokumen dan elemen dasar halaman web", ft.colors.SURFACE_VARIANT),
+    ("CSS", "Tata letak, tipografi, Flexbox, dan desain responsif", ft.colors.SURFACE_VARIANT),
+    ("JavaScript", "Logika interaktif, manipulasi DOM, dan pemrograman asinkron", ft.colors.SURFACE_VARIANT),
+    ("Python", "Pemrograman serbaguna untuk web, analisis data, dan otomasi", ft.colors.SURFACE_VARIANT),
+    ("SQL", "Kueri terstruktur untuk pengelolaan dan relasi basis data", ft.colors.SURFACE_VARIANT),
+    ("Java", "Pemrograman berorientasi objek untuk sistem lintas platform", ft.colors.SURFACE_VARIANT),
+    ("PHP", "Pemrosesan sisi server untuk aplikasi web dinamis", ft.colors.SURFACE_VARIANT),
+    ("C", "Dasar pemrograman sistem, alokasi memori, dan pointer", ft.colors.SURFACE_VARIANT),
+    ("C++", "Pemrograman sistem berkinerja tinggi dengan OOP dan STL", ft.colors.SURFACE_VARIANT),
+    ("C#", "Pengembangan aplikasi modern di ekosistem .NET dan desktop", ft.colors.SURFACE_VARIANT),
+    ("React", "Arsitektur antarmuka web deklaratif berbasis komponen", ft.colors.SURFACE_VARIANT),
+    ("MySQL", "Perancangan tabel, kunci relasional, dan optimasi basis data", ft.colors.SURFACE_VARIANT),
+    ("jQuery", "Pustaka JavaScript ringkas untuk selektor DOM dan event web", ft.colors.SURFACE_VARIANT),
 ]
 
 SUGGESTIONS = ["flexbox", "list comprehension", "JOIN", "pointer", "useState", "async", "class", "array"]
+
+_ROADMAP_ICONS = {
+    "Pengembang Front-End": ft.icons.WEB,
+    "Pengembang Back-End": ft.icons.DNS_OUTLINED,
+    "Rekayasa Perangkat Lunak": ft.icons.MEMORY,
+    "Data dan Otomasi": ft.icons.ANALYTICS_OUTLINED,
+}
 
 
 def create_hero_section(
     on_search=None,
     on_roadmap_click=None,
     on_primary_click=None,
-    primary_label="Create Free Account",
+    primary_label="Buat Akun Gratis",
     progress_text=None,
     page=None,
     mobile: bool = False,
 ):
     search_tf = ft.TextField(
-        hint_text="Search e.g. Python, HTML, SQL...",
+        hint_text="Cari bahasa, topik, atau sintaks (mis. Python, JOIN, pointer)",
         bgcolor=ft.colors.SURFACE_VARIANT,
         border_radius=8,
         border_color=ft.colors.OUTLINE,
@@ -67,7 +76,7 @@ def create_hero_section(
         suffix=ft.IconButton(
             ft.icons.SEARCH,
             icon_color=ft.colors.ON_SURFACE,
-            icon_size=20,
+            icon_size=18,
             tooltip="Cari",
             on_click=lambda e: on_search(search_tf.value) if on_search else None,
         ),
@@ -76,97 +85,113 @@ def create_hero_section(
     )
 
     left_content = ft.Container(
-        col={"xs": 12, "md": 6},
+        col={"xs": 12, "md": 7},
         padding=ft.padding.symmetric(vertical=8),
         content=ft.Column(
             [
-                ft.Text("Learn to Code", size=38 if not mobile else 30, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE),
+                keycap("UNIVERSITAS GUNADARMA · UG-STACK"),
                 ft.Text(
-                    "With Gunadarma's largest web developer learning platform.",
+                    "Referensi & Praktik Pemrograman Terstruktur",
+                    size=36 if not mobile else 28,
+                    weight=ft.FontWeight.W_700,
+                    color=ft.colors.ON_SURFACE,
+                ),
+                ft.Text(
+                    "Pelajari 12 bahasa pemrograman melalui materi ringkas, tabel sintaks, sandbox kode langsung, dan evaluasi quiz bersertifikat.",
                     size=15,
                     color=ft.colors.ON_SURFACE_VARIANT,
                     weight=ft.FontWeight.W_400,
                 ),
-                ft.Container(height=6),
+                ft.Container(height=4),
                 search_tf,
-                ft.TextButton(
-                    content=ft.Text(
-                        "Not Sure Where To Begin?",
-                        color=LINK_COLOR,
-                        size=13,
-                        weight=ft.FontWeight.W_600,
-                        style=ft.TextStyle(decoration=ft.TextDecoration.UNDERLINE),
-                    ),
-                    on_click=lambda e: on_roadmap_click() if on_roadmap_click else None,
+                ft.Row(
+                    [
+                        green_button(
+                            primary_label,
+                            lambda e: on_primary_click() if on_primary_click else None,
+                        ),
+                        ft.OutlinedButton(
+                            "Lihat Alur Belajar",
+                            icon=ft.icons.ALT_ROUTE,
+                            style=ft.ButtonStyle(
+                                color=ft.colors.ON_SURFACE,
+                                side=ft.BorderSide(1, ft.colors.OUTLINE),
+                                shape=ft.RoundedRectangleBorder(radius=8),
+                                padding=ft.padding.symmetric(horizontal=16, vertical=12),
+                            ),
+                            on_click=lambda e: on_roadmap_click() if on_roadmap_click else None,
+                        ),
+                    ],
+                    spacing=12,
+                    wrap=True,
                 ),
             ],
-            spacing=8,
+            spacing=12,
         ),
     )
 
-    badge = ft.Container(
-        content=ft.Text("PRO FEATURES", size=10, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE_VARIANT),
-        bgcolor=ft.colors.SURFACE,
-        border=ft.border.all(1, ft.colors.OUTLINE),
-        padding=ft.padding.symmetric(horizontal=10, vertical=4),
-        border_radius=6,
-    )
-    top_row = [badge]
+    top_row = [keycap("SPESIFIKASI KURIKULUM")]
     if progress_text:
-        top_row.append(ft.Text(progress_text, color=ft.colors.ON_SURFACE, weight=ft.FontWeight.W_600, size=12))
+        top_row.append(keycap(progress_text))
 
-    feature = lambda idx_str, t: ft.Container(
-        padding=ft.padding.symmetric(vertical=7),
-        border=ft.border.only(bottom=ft.BorderSide(1, ft.colors.OUTLINE)),
-        content=ft.Row(
-            [
-                ft.Text(idx_str, size=11, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE_VARIANT, font_family="monospace"),
-                ft.Text(t, color=ft.colors.ON_SURFACE, size=13, expand=True),
-            ],
-            spacing=10,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        ),
-    )
+    def spec_row(idx_str: str, label: str) -> ft.Container:
+        return ft.Container(
+            padding=ft.padding.symmetric(vertical=8),
+            border=ft.border.only(bottom=ft.BorderSide(1, ft.colors.OUTLINE)),
+            content=ft.Row(
+                [
+                    ft.Container(
+                        bgcolor=ft.colors.SURFACE,
+                        border=ft.border.all(1, ft.colors.OUTLINE),
+                        border_radius=6,
+                        padding=ft.padding.symmetric(horizontal=8, vertical=4),
+                        content=ft.Text(
+                            idx_str,
+                            size=11,
+                            weight=ft.FontWeight.W_600,
+                            color=ft.colors.ON_SURFACE_VARIANT,
+                            font_family="monospace",
+                        ),
+                    ),
+                    ft.Text(label, color=ft.colors.ON_SURFACE, size=13, expand=True),
+                ],
+                spacing=12,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+        )
 
-    pro_card = ft.Container(
+    spec_card = ft.Container(
         bgcolor=ft.colors.SURFACE_VARIANT,
         padding=24,
         border_radius=12,
         border=ft.border.all(1, ft.colors.OUTLINE),
-        col={"xs": 12, "md": 6},
+        col={"xs": 12, "md": 5},
         content=ft.Column(
             [
                 ft.Row(top_row, alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-                ft.Text("Upgrade Your Learning Experience", size=19, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE),
-                feature("01", "Progress tracking & analytics"),
-                feature("02", "Ad-free learning environment"),
-                feature("03", "Interactive quizzes & practice"),
-                feature("04", "Official UG-Stack Certificates"),
-                ft.Container(height=6),
-                ft.ElevatedButton(
-                    primary_label,
-                    bgcolor=ft.colors.PRIMARY,
-                    color=ft.colors.ON_PRIMARY,
-                    style=ft.ButtonStyle(
-                        shape=ft.RoundedRectangleBorder(radius=8),
-                        padding=ft.padding.symmetric(horizontal=22, vertical=12),
-                        elevation=0,
-                    ),
-                    on_click=lambda e: on_primary_click() if on_primary_click else None,
+                ft.Text(
+                    "Cakupan Materi & Evaluasi",
+                    size=18,
+                    weight=ft.FontWeight.W_600,
+                    color=ft.colors.ON_SURFACE,
                 ),
+                spec_row("01", "12 bahasa dengan 4 pelajaran inti dan ringkasan sintaks"),
+                spec_row("02", "Sandbox kode interaktif dan visualisasi 4 algoritma"),
+                spec_row("03", "20 soal quiz acak bertingkat dengan durasi 10 menit"),
+                spec_row("04", "Sertifikat kelulusan dengan kode verifikasi 10 karakter"),
             ],
-            spacing=6,
+            spacing=8,
         ),
     )
 
     return ft.Container(
         bgcolor=ft.colors.SURFACE,
         border=ft.border.only(bottom=ft.BorderSide(1, ft.colors.OUTLINE)),
-        padding=page_pad(page, mobile, vertical=44),
+        padding=page_pad(page, mobile, vertical=40),
         content=ft.ResponsiveRow(
-            [left_content, pro_card],
+            [left_content, spec_card],
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=28,
+            spacing=24,
             run_spacing=24,
         ),
     )
@@ -177,79 +202,141 @@ def create_app_banner(on_tryit_click=None, on_pwa_install=None, page=None, mobil
         padding=page_pad(page, mobile, vertical=24),
         content=ft.Container(
             bgcolor=ft.colors.SURFACE,
-            padding=28,
+            padding=24,
             border_radius=12,
             border=ft.border.all(1, ft.colors.OUTLINE),
             content=ft.ResponsiveRow(
                 [
                     ft.Column(
                         [
-                            ft.Text("UG-Stack Adventure App", size=22, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE),
-                            ft.Text(
-                                "Learn to code by playing a game! Available on mobile and desktop devices.",
-                                size=14,
-                                color=ft.colors.ON_SURFACE_VARIANT,
-                            ),
-                            ft.Container(height=8),
                             ft.Row(
                                 [
-                                    ft.ElevatedButton(
-                                        content=ft.Row([ft.Icon(ft.icons.PHONE_IPHONE, size=18), ft.Text("App Store")], spacing=6, tight=True),
-                                        bgcolor=ft.colors.PRIMARY,
-                                        color=ft.colors.ON_PRIMARY,
-                                        style=_APP_BTN_STYLE,
-                                        on_click=lambda e: on_pwa_install("iOS") if on_pwa_install else None,
-                                    ),
-                                    ft.ElevatedButton(
-                                        content=ft.Row([ft.Icon(ft.icons.ANDROID, size=18), ft.Text("Google Play")], spacing=6, tight=True),
-                                        bgcolor=ft.colors.SURFACE_VARIANT,
+                                    ft.Icon(ft.icons.DEVICES_OUTLINED, size=18, color=ft.colors.ON_SURFACE_VARIANT),
+                                    ft.Text(
+                                        "Akses Web, Android APK & CLI",
+                                        size=18,
+                                        weight=ft.FontWeight.W_600,
                                         color=ft.colors.ON_SURFACE,
-                                        style=ft.ButtonStyle(
-                                            shape=ft.RoundedRectangleBorder(radius=8),
-                                            side=ft.BorderSide(1, ft.colors.OUTLINE),
-                                            padding=ft.padding.symmetric(horizontal=18, vertical=10),
-                                            elevation=0,
-                                        ),
-                                        on_click=lambda e: on_pwa_install("Android") if on_pwa_install else None,
-                                    ),
-                                    ft.OutlinedButton(
-                                        content=ft.Text("Try now in Browser", color=ft.colors.ON_SURFACE),
-                                        style=_APP_BTN_STYLE,
-                                        on_click=lambda e: on_tryit_click("HTML") if on_tryit_click else None,
                                     ),
                                 ],
-                                wrap=True,
-                                spacing=10,
-                                run_spacing=10,
+                                spacing=8,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            ),
+                            ft.Text(
+                                "Gunakan UG-Stack langsung dari browser desktop atau seluler, pasang paket APK Android untuk penyimpanan lokal perangkat, atau jalankan versi terminal.",
+                                size=13,
+                                color=ft.colors.ON_SURFACE_VARIANT,
                             ),
                         ],
                         col={"xs": 12, "md": 8},
-                        spacing=6,
+                        spacing=8,
                     ),
                     ft.Column(
                         [
-                            ft.Container(
-                                width=68,
-                                height=68,
-                                border_radius=14,
-                                bgcolor=ft.colors.SURFACE_VARIANT,
-                                border=ft.border.all(1, ft.colors.OUTLINE),
-                                content=ft.Icon(ft.icons.SMARTPHONE, size=34, color=ft.colors.ON_SURFACE),
-                                alignment=ft.alignment.center,
+                            ft.Row(
+                                [
+                                    ft.ElevatedButton(
+                                        "Panduan APK Android",
+                                        icon=ft.icons.ANDROID,
+                                        bgcolor=ft.colors.PRIMARY,
+                                        color=ft.colors.ON_PRIMARY,
+                                        style=_APP_BTN_STYLE,
+                                        on_click=lambda e: on_pwa_install("Android") if on_pwa_install else None,
+                                    ),
+                                    ft.OutlinedButton(
+                                        "Buka Simulator",
+                                        icon=ft.icons.TERMINAL,
+                                        style=ft.ButtonStyle(
+                                            color=ft.colors.ON_SURFACE,
+                                            side=ft.BorderSide(1, ft.colors.OUTLINE),
+                                            shape=ft.RoundedRectangleBorder(radius=8),
+                                            padding=ft.padding.symmetric(horizontal=16, vertical=12),
+                                        ),
+                                        on_click=lambda e: on_tryit_click("Python") if on_tryit_click else None,
+                                    ),
+                                ],
+                                wrap=True,
+                                spacing=8,
+                                run_spacing=8,
+                                alignment=ft.MainAxisAlignment.END if not mobile else ft.MainAxisAlignment.START,
                             )
                         ],
                         col={"xs": 12, "md": 4},
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                        horizontal_alignment=ft.CrossAxisAlignment.END if not mobile else ft.CrossAxisAlignment.START,
                     ),
                 ],
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=16,
+                run_spacing=16,
             ),
         ),
     )
 
 
-def create_course_card(title, desc, color_bg, on_select_course=None, idx: int = 1):
+def create_course_card(title, desc, color_bg, on_select_course=None, idx: int = 1, full_width: bool = False):
+    cta_row = ft.Row(
+        [
+            ft.Text(f"Pelajari {title}", size=13, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+            ft.Icon(ft.icons.ARROW_FORWARD, size=16, color=ft.colors.ON_SURFACE_VARIANT),
+        ],
+        spacing=4,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    if full_width:
+        return ft.Container(
+            bgcolor=ft.colors.SURFACE,
+            padding=20,
+            border_radius=12,
+            border=ft.border.all(1, ft.colors.OUTLINE),
+            col={"xs": 12, "sm": 12, "md": 12, "lg": 12},
+            on_click=lambda e: on_select_course(title) if on_select_course else None,
+            ink=True,
+            tooltip=f"Pelajari {title}",
+            content=ft.Row(
+                [
+                    ft.Row(
+                        [
+                            ft.Container(
+                                width=40,
+                                height=40,
+                                bgcolor=ft.colors.SURFACE_VARIANT,
+                                border=ft.border.all(1, ft.colors.OUTLINE),
+                                border_radius=8,
+                                alignment=ft.alignment.center,
+                                content=lang_logo(title, 24),
+                            ),
+                            ft.Column(
+                                [
+                                    ft.Row(
+                                        [
+                                            ft.Text(title, size=16, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                                            keycap(f"{idx:02d}"),
+                                            chip("Pustaka JavaScript"),
+                                        ],
+                                        spacing=8,
+                                        wrap=True,
+                                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                    ),
+                                    ft.Text(desc, color=ft.colors.ON_SURFACE_VARIANT, size=13),
+                                ],
+                                spacing=4,
+                                expand=True,
+                            ),
+                        ],
+                        spacing=12,
+                        expand=True,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                    cta_row,
+                ],
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                wrap=True,
+                spacing=12,
+            ),
+        )
+
     return ft.Container(
         bgcolor=ft.colors.SURFACE,
         padding=20,
@@ -258,74 +345,89 @@ def create_course_card(title, desc, color_bg, on_select_course=None, idx: int = 
         col={"xs": 12, "sm": 6, "md": 4, "lg": 3},
         on_click=lambda e: on_select_course(title) if on_select_course else None,
         ink=True,
+        tooltip=f"Pelajari {title}",
         content=ft.Column(
             horizontal_alignment=ft.CrossAxisAlignment.START,
-            spacing=10,
+            spacing=12,
             controls=[
                 ft.Row(
                     [
                         ft.Container(
-                            width=44,
-                            height=44,
+                            width=40,
+                            height=40,
                             bgcolor=ft.colors.SURFACE_VARIANT,
                             border=ft.border.all(1, ft.colors.OUTLINE),
-                            border_radius=10,
+                            border_radius=8,
                             alignment=ft.alignment.center,
-                            content=lang_logo(title, 26),
+                            content=lang_logo(title, 24),
                         ),
-                        ft.Text(f"{idx:02d}", size=11, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE_VARIANT, font_family="monospace"),
+                        keycap(f"{idx:02d}"),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
-                ft.Text(title, size=18, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE),
-                ft.Container(
-                    height=38,
-                    content=ft.Text(desc, color=ft.colors.ON_SURFACE_VARIANT, size=12),
-                ),
-                ft.ElevatedButton(
-                    f"Learn {title}",
-                    bgcolor=ft.colors.SURFACE_VARIANT,
-                    color=ft.colors.ON_SURFACE,
-                    style=ft.ButtonStyle(
-                        shape=ft.RoundedRectangleBorder(radius=8),
-                        side=ft.BorderSide(1, ft.colors.OUTLINE),
-                        padding=ft.padding.symmetric(horizontal=16, vertical=8),
-                        elevation=0,
-                    ),
-                    on_click=lambda e: on_select_course(title) if on_select_course else None,
-                ),
+                ft.Text(title, size=17, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                ft.Text(desc, color=ft.colors.ON_SURFACE_VARIANT, size=13),
+                cta_row,
             ],
         ),
     )
 
 
 def create_courses_grid(on_select_course=None, on_more_courses=None, page=None, mobile: bool = False):
-    cards = [create_course_card(title, desc, bg, on_select_course, idx=i) for i, (title, desc, bg) in enumerate(COURSES, 1)]
+    cards = [
+        create_course_card(
+            title,
+            desc,
+            bg,
+            on_select_course,
+            idx=i,
+            full_width=(i > 12),
+        )
+        for i, (title, desc, bg) in enumerate(COURSES, 1)
+    ]
     return ft.Container(
-        padding=page_pad(page, mobile, vertical=36),
+        padding=page_pad(page, mobile, vertical=32),
         bgcolor=ft.colors.BACKGROUND,
         content=ft.Column(
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             spacing=20,
             controls=[
-                ft.Text("Popular Courses", size=26, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE, text_align=ft.TextAlign.CENTER),
-                ft.ResponsiveRow(spacing=16, run_spacing=16, controls=cards),
-                ft.Container(
-                    padding=ft.padding.only(top=8),
-                    alignment=ft.alignment.center,
-                    content=ft.ElevatedButton(
-                        "And 40+ more ❯",
-                        bgcolor=ft.colors.PRIMARY,
-                        color=ft.colors.ON_PRIMARY,
-                        style=ft.ButtonStyle(
-                            shape=ft.RoundedRectangleBorder(radius=8),
-                            padding=ft.padding.symmetric(horizontal=24, vertical=12),
-                            elevation=0,
+                ft.Row(
+                    [
+                        ft.Column(
+                            [
+                                ft.Text(
+                                    "Katalog Bahasa & Materi",
+                                    size=24 if not mobile else 20,
+                                    weight=ft.FontWeight.W_600,
+                                    color=ft.colors.ON_SURFACE,
+                                ),
+                                ft.Text(
+                                    "12 bahasa inti dengan pelajaran bertahap, contoh kode, dan latihan quiz.",
+                                    size=14,
+                                    color=ft.colors.ON_SURFACE_VARIANT,
+                                ),
+                            ],
+                            spacing=4,
+                            expand=True,
                         ),
-                        on_click=lambda e: on_more_courses() if on_more_courses else None,
-                    ),
+                        ft.OutlinedButton(
+                            "Semua Tutorial ❯",
+                            style=ft.ButtonStyle(
+                                color=ft.colors.ON_SURFACE,
+                                side=ft.BorderSide(1, ft.colors.OUTLINE),
+                                shape=ft.RoundedRectangleBorder(radius=8),
+                                padding=ft.padding.symmetric(horizontal=16, vertical=12),
+                            ),
+                            on_click=lambda e: on_more_courses() if on_more_courses else None,
+                        ),
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    wrap=True,
                 ),
+                ft.ResponsiveRow(spacing=16, run_spacing=16, controls=cards),
             ],
         ),
     )
@@ -336,14 +438,14 @@ def snippet_of_the_day(page, on_open_lesson, on_tryit, mobile: bool = False):
     key, idx, lesson = items[date.today().toordinal() % len(items)]
     lang = BY_KEY[key]
     return ft.Container(
-        padding=page_pad(page, mobile, vertical=14),
+        padding=page_pad(page, mobile, vertical=16),
         content=card(
             ft.Column(
                 [
                     ft.Row(
                         [
-                            ft.Text("💡 Kode Hari Ini", size=19, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE),
-                            ft.Row([chip(lang["name"]), chip(lesson["title"])], spacing=8, wrap=True),
+                            section_heading("Kode Hari Ini", icon=ft.icons.CODE_ROUNDED),
+                            ft.Row([keycap(lang["name"]), chip(lesson["title"])], spacing=8, wrap=True),
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -360,9 +462,10 @@ def snippet_of_the_day(page, on_open_lesson, on_tryit, mobile: bool = False):
                         wrap=True,
                     ),
                 ],
-                spacing=14,
+                spacing=16,
             ),
             bg=ft.colors.SURFACE,
+            padding=24,
         ),
     )
 
@@ -372,7 +475,7 @@ def live_community_section(page, mobile: bool = False):
         padding=page_pad(page, mobile, vertical=24),
         content=ft.Column(
             [
-                section_heading("🔥 Sedang Ramai di Komunitas Developer"),
+                section_heading("Pembaruan Komunitas Developer", icon=ft.icons.PUBLIC),
                 ft.Text(
                     "Diambil langsung dari DEV Community dan GitHub, diperbarui otomatis.",
                     size=13,
@@ -385,30 +488,44 @@ def live_community_section(page, mobile: bool = False):
     )
 
 
-def create_save_progress_section(on_primary_click=None, primary_label="Sign Up For Free", page=None, mobile: bool = False):
+def create_save_progress_section(on_primary_click=None, primary_label="Daftar Gratis", page=None, mobile: bool = False):
+    def check_item(label: str) -> ft.Row:
+        return ft.Row(
+            [
+                ft.Icon(ft.icons.CHECK_CIRCLE_OUTLINE, color=ft.colors.ON_SURFACE_VARIANT, size=18),
+                ft.Text(label, size=13, color=ft.colors.ON_SURFACE),
+            ],
+            spacing=8,
+        )
+
     return ft.Container(
         padding=page_pad(page, mobile, vertical=16),
         content=ft.Container(
             bgcolor=ft.colors.SURFACE_VARIANT,
-            padding=ft.padding.symmetric(horizontal=32, vertical=32),
+            padding=ft.padding.symmetric(horizontal=24 if mobile else 32, vertical=24 if mobile else 32),
             border_radius=12,
             border=ft.border.all(1, ft.colors.OUTLINE),
             content=ft.ResponsiveRow(
                 [
                     ft.Column(
                         [
-                            ft.Text("Save your progress. Everywhere.", size=24, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE),
                             ft.Text(
-                                "Create a free account to track your progress, score points, and log in from anywhere.",
+                                "Sinkronisasi Progres & Riwayat Evaluasi",
+                                size=22 if not mobile else 18,
+                                weight=ft.FontWeight.W_600,
+                                color=ft.colors.ON_SURFACE,
+                            ),
+                            ft.Text(
+                                "Simpan catatan modul selesai, skor terbaik tiap level quiz, dan sertifikat terverifikasi pada akun mahasiswa Anda.",
                                 size=14,
                                 color=ft.colors.ON_SURFACE_VARIANT,
                             ),
-                            ft.Container(height=6),
-                            ft.Row([ft.Icon(ft.icons.CHECK_CIRCLE_OUTLINE, color=ft.colors.ON_SURFACE, size=18), ft.Text("Track your progress", size=13, color=ft.colors.ON_SURFACE)], spacing=8),
-                            ft.Row([ft.Icon(ft.icons.CHECK_CIRCLE_OUTLINE, color=ft.colors.ON_SURFACE, size=18), ft.Text("Earn free certificates", size=13, color=ft.colors.ON_SURFACE)], spacing=8),
-                            ft.Row([ft.Icon(ft.icons.CHECK_CIRCLE_OUTLINE, color=ft.colors.ON_SURFACE, size=18), ft.Text("Access interactive quizzes", size=13, color=ft.colors.ON_SURFACE)], spacing=8),
+                            ft.Container(height=4),
+                            check_item("Pencatatan progres modul lintas sesi"),
+                            check_item("Riwayat skor quiz Beginner, Intermediate, dan Professional"),
+                            check_item("Penerbitan sertifikat dengan kode verifikasi unik"),
                         ],
-                        col={"xs": 12, "md": 6},
+                        col={"xs": 12, "md": 7},
                         spacing=8,
                     ),
                     ft.Column(
@@ -420,30 +537,28 @@ def create_save_progress_section(on_primary_click=None, primary_label="Sign Up F
                                 border=ft.border.all(1, ft.colors.OUTLINE),
                                 content=ft.Column(
                                     [
-                                        ft.Text("Start in one click", weight=ft.FontWeight.W_700, size=18, color=ft.colors.ON_SURFACE),
+                                        ft.Text(
+                                            "Akses Dasbor Belajar",
+                                            weight=ft.FontWeight.W_600,
+                                            size=17,
+                                            color=ft.colors.ON_SURFACE,
+                                        ),
                                         ft.Text(
                                             "Login atau daftar untuk membuka dashboard modul dan progres belajar.",
                                             size=13,
                                             color=ft.colors.ON_SURFACE_VARIANT,
                                         ),
                                         ft.Container(height=4),
-                                        ft.ElevatedButton(
+                                        green_button(
                                             primary_label,
-                                            bgcolor=ft.colors.PRIMARY,
-                                            color=ft.colors.ON_PRIMARY,
-                                            style=ft.ButtonStyle(
-                                                shape=ft.RoundedRectangleBorder(radius=8),
-                                                padding=ft.padding.symmetric(horizontal=22, vertical=13),
-                                                elevation=0,
-                                            ),
-                                            on_click=lambda e: on_primary_click() if on_primary_click else None,
+                                            lambda e: on_primary_click() if on_primary_click else None,
                                         ),
                                     ],
-                                    spacing=10,
+                                    spacing=12,
                                 ),
                             )
                         ],
-                        col={"xs": 12, "md": 6},
+                        col={"xs": 12, "md": 5},
                     ),
                 ],
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -455,14 +570,9 @@ def create_save_progress_section(on_primary_click=None, primary_label="Sign Up F
 
 
 def create_career_spaces_sections(on_cert_click=None, on_spaces_click=None, page=None, mobile: bool = False):
-    btn_style = ft.ButtonStyle(
-        shape=ft.RoundedRectangleBorder(radius=8),
-        padding=ft.padding.symmetric(horizontal=20, vertical=12),
-        elevation=0,
-    )
-    career_card = ft.Container(
+    cert_card = ft.Container(
         bgcolor=ft.colors.SURFACE,
-        padding=28,
+        padding=24,
         border_radius=12,
         border=ft.border.all(1, ft.colors.OUTLINE),
         col={"xs": 12, "md": 6},
@@ -472,24 +582,36 @@ def create_career_spaces_sections(on_cert_click=None, on_spaces_click=None, page
                     [
                         ft.Column(
                             [
-                                ft.Text("Kickstart your career", size=20, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE),
-                                ft.Text("Get certified by completing a course today!", size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                                ft.Text(
+                                    "Sertifikat Kelulusan Terverifikasi",
+                                    size=18,
+                                    weight=ft.FontWeight.W_600,
+                                    color=ft.colors.ON_SURFACE,
+                                ),
+                                ft.Text(
+                                    "Capai skor minimal 70% pada ujian 20 soal untuk menerbitkan sertifikat berkode verifikasi.",
+                                    size=13,
+                                    color=ft.colors.ON_SURFACE_VARIANT,
+                                ),
                             ],
                             spacing=4,
                             expand=True,
                         ),
-                        ft.Icon(ft.icons.VERIFIED, size=34, color=ft.colors.ON_SURFACE),
+                        ft.Container(
+                            width=40,
+                            height=40,
+                            border_radius=8,
+                            bgcolor=ft.colors.SURFACE_VARIANT,
+                            border=ft.border.all(1, ft.colors.OUTLINE),
+                            alignment=ft.alignment.center,
+                            content=ft.Icon(ft.icons.WORKSPACE_PREMIUM_OUTLINED, size=18, color=ft.colors.ON_SURFACE),
+                        ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.START,
                 ),
-                ft.Container(height=10),
-                ft.ElevatedButton(
-                    "Get Certified",
-                    bgcolor=ft.colors.PRIMARY,
-                    color=ft.colors.ON_PRIMARY,
-                    style=btn_style,
-                    on_click=lambda e: on_cert_click() if on_cert_click else None,
-                ),
+                ft.Container(height=8),
+                dark_button("Buka Sertifikat ❯", lambda e: on_cert_click() if on_cert_click else None),
             ],
             spacing=8,
         ),
@@ -497,7 +619,7 @@ def create_career_spaces_sections(on_cert_click=None, on_spaces_click=None, page
 
     spaces_card = ft.Container(
         bgcolor=ft.colors.SURFACE,
-        padding=28,
+        padding=24,
         border_radius=12,
         border=ft.border.all(1, ft.colors.OUTLINE),
         col={"xs": 12, "md": 6},
@@ -507,32 +629,44 @@ def create_career_spaces_sections(on_cert_click=None, on_spaces_click=None, page
                     [
                         ft.Column(
                             [
-                                ft.Text("Build and host websites", size=20, weight=ft.FontWeight.W_700, color=ft.colors.ON_SURFACE),
-                                ft.Text("Create your own website with UG-Stack Spaces.", size=13, color=ft.colors.ON_SURFACE_VARIANT),
+                                ft.Text(
+                                    "Simulator Kode & Algoritma",
+                                    size=18,
+                                    weight=ft.FontWeight.W_600,
+                                    color=ft.colors.ON_SURFACE,
+                                ),
+                                ft.Text(
+                                    "Uji potongan kode secara aman dan amati langkah pencarian biner hingga pengurutan gabung.",
+                                    size=13,
+                                    color=ft.colors.ON_SURFACE_VARIANT,
+                                ),
                             ],
                             spacing=4,
                             expand=True,
                         ),
-                        ft.Icon(ft.icons.TERMINAL, size=34, color=ft.colors.ON_SURFACE),
+                        ft.Container(
+                            width=40,
+                            height=40,
+                            border_radius=8,
+                            bgcolor=ft.colors.SURFACE_VARIANT,
+                            border=ft.border.all(1, ft.colors.OUTLINE),
+                            alignment=ft.alignment.center,
+                            content=ft.Icon(ft.icons.TERMINAL, size=18, color=ft.colors.ON_SURFACE),
+                        ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.START,
                 ),
-                ft.Container(height=10),
-                ft.ElevatedButton(
-                    "Try Spaces",
-                    bgcolor=ft.colors.PRIMARY,
-                    color=ft.colors.ON_PRIMARY,
-                    style=btn_style,
-                    on_click=lambda e: on_spaces_click() if on_spaces_click else None,
-                ),
+                ft.Container(height=8),
+                dark_button("Coba Ruang Kode", lambda e: on_spaces_click() if on_spaces_click else None),
             ],
             spacing=8,
         ),
     )
 
     return ft.Container(
-        padding=page_pad(page, mobile, vertical=16),
-        content=ft.ResponsiveRow([career_card, spaces_card], spacing=16, run_spacing=16),
+        padding=page_pad(page, mobile, vertical=24),
+        content=ft.ResponsiveRow([cert_card, spaces_card], spacing=16, run_spacing=16),
     )
 
 
@@ -587,51 +721,60 @@ def get_home_view(
 
 def get_tutorials_view(page: ft.Page, mobile: bool, on_open_lang, on_roadmap):
     cards = []
-    for l in LANGS:
+    for idx_num, l in enumerate(LANGS, 1):
         cards.append(
             card(
                 col={"xs": 12, "sm": 6, "md": 4},
                 padding=0,
-                on_click=lambda e, k=l["key"]: on_open_lang(k),
                 content=ft.Column(
                     [
                         ft.Container(
                             bgcolor=ft.colors.SURFACE_VARIANT,
-                            padding=ft.padding.symmetric(horizontal=18, vertical=14),
+                            padding=ft.padding.symmetric(horizontal=20, vertical=16),
                             border=ft.border.only(bottom=ft.BorderSide(1, ft.colors.OUTLINE)),
-                            border_radius=ft.border_radius.only(top_left=10, top_right=10),
+                            border_radius=ft.border_radius.only(top_left=12, top_right=12),
                             content=ft.Row(
                                 [
-                                    ft.Container(
-                                        content=lang_logo(l["key"], 22),
-                                        bgcolor=ft.colors.SURFACE,
-                                        border=ft.border.all(1, ft.colors.OUTLINE),
-                                        width=34,
-                                        height=34,
-                                        border_radius=8,
-                                        alignment=ft.alignment.center,
+                                    ft.Row(
+                                        [
+                                            ft.Container(
+                                                content=lang_logo(l["key"], 22),
+                                                bgcolor=ft.colors.SURFACE,
+                                                border=ft.border.all(1, ft.colors.OUTLINE),
+                                                width=36,
+                                                height=36,
+                                                border_radius=8,
+                                                alignment=ft.alignment.center,
+                                            ),
+                                            ft.Text(
+                                                f"Tutorial {l['name']}",
+                                                size=17,
+                                                weight=ft.FontWeight.W_600,
+                                                color=ft.colors.ON_SURFACE,
+                                            ),
+                                        ],
+                                        spacing=12,
+                                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                     ),
-                                    ft.Text(f"Tutorial {l['name']}", size=18, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                                    keycap(f"{idx_num:02d}"),
                                 ],
-                                spacing=10,
+                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             ),
                         ),
                         ft.Container(
-                            padding=18,
+                            padding=20,
                             content=ft.Column(
                                 [
-                                    ft.Container(
-                                        height=38,
-                                        content=ft.Text(l["tagline"], size=13, color=ft.colors.ON_SURFACE_VARIANT),
-                                    ),
+                                    ft.Text(l["tagline"], size=13, color=ft.colors.ON_SURFACE_VARIANT),
                                     ft.Row(
                                         [
                                             chip(l["level"]),
                                             chip(l["group"]),
-                                            chip(f"{len(LESSONS[l['key']])} pelajaran"),
+                                            keycap(f"{len(LESSONS[l['key']])} pelajaran"),
                                         ],
                                         wrap=True,
-                                        spacing=6,
+                                        spacing=8,
                                     ),
                                     green_button("Mulai belajar ❯", lambda e, k=l["key"]: on_open_lang(k)),
                                 ],
@@ -677,37 +820,44 @@ def get_roadmap_view(page: ft.Page, mobile: bool, on_open_lang):
         for n, (key, note) in enumerate(t["steps"], 1):
             lang = BY_KEY[key]
             steps.append(
-                ft.Row(
-                    [
-                        ft.Container(
-                            ft.Text(str(n), color=ft.colors.ON_PRIMARY, size=12, weight=ft.FontWeight.BOLD),
-                            bgcolor=ft.colors.PRIMARY,
-                            width=28,
-                            height=28,
-                            border_radius=14,
-                            alignment=ft.alignment.center,
-                        ),
-                        lang_logo(lang["key"], 22),
-                        ft.Column(
-                            [
-                                ft.Text(lang["name"], size=14, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
-                                ft.Text(note, size=12, color=ft.colors.ON_SURFACE_VARIANT),
-                            ],
-                            spacing=0,
-                            expand=True,
-                        ),
-                        ft.TextButton("Mulai ❯", on_click=lambda e, k=key: on_open_lang(k)),
-                    ],
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    spacing=10,
+                ft.Container(
+                    padding=ft.padding.symmetric(vertical=8, horizontal=12),
+                    bgcolor=ft.colors.SURFACE_VARIANT,
+                    border=ft.border.all(1, ft.colors.OUTLINE),
+                    border_radius=8,
+                    content=ft.Row(
+                        [
+                            keycap(f"{n:02d}"),
+                            lang_logo(lang["key"], 20),
+                            ft.Column(
+                                [
+                                    ft.Text(lang["name"], size=14, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                                    ft.Text(note, size=12, color=ft.colors.ON_SURFACE_VARIANT),
+                                ],
+                                spacing=0,
+                                expand=True,
+                            ),
+                            ft.TextButton("Mulai ❯", on_click=lambda e, k=key: on_open_lang(k)),
+                        ],
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        spacing=12,
+                    ),
                 )
             )
+        icon_name = _ROADMAP_ICONS.get(t["title"], ft.icons.ALT_ROUTE)
         tracks.append(
             card(
                 col={"xs": 12, "md": 6},
                 content=ft.Column(
                     [
-                        ft.Text(f"{t['icon']} {t['title']}", size=20, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                        ft.Row(
+                            [
+                                ft.Icon(icon_name, size=18, color=ft.colors.ON_SURFACE_VARIANT),
+                                ft.Text(t["title"], size=18, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                            ],
+                            spacing=8,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
                         ft.Text(t["desc"], size=13, color=ft.colors.ON_SURFACE_VARIANT),
                         ft.Divider(height=8, color=ft.colors.OUTLINE),
                         *steps,
@@ -718,7 +868,11 @@ def get_roadmap_view(page: ft.Page, mobile: bool, on_open_lang):
         )
     return ft.Column(
         [
-            page_banner("Alur Belajar Pemrograman", "Tidak yakin harus mulai dari mana? Pilih jalur yang sesuai tujuan Anda.", mobile),
+            page_banner(
+                "Alur Belajar Pemrograman",
+                "Tidak yakin harus mulai dari mana? Pilih jalur yang sesuai tujuan Anda.",
+                mobile,
+            ),
             ft.Container(padding=page_pad(page, mobile), content=ft.ResponsiveRow(tracks, spacing=16, run_spacing=16)),
         ],
         spacing=0,
@@ -746,7 +900,23 @@ def get_search_view(page: ft.Page, query: str, mobile: bool, on_search, on_open_
     if len(q) < 2:
         controls.append(ft.Text("Coba cari:", size=13, color=ft.colors.ON_SURFACE_VARIANT))
         controls.append(
-            ft.Row([ft.OutlinedButton(s, on_click=lambda e, s=s: on_search(s)) for s in SUGGESTIONS], wrap=True, spacing=6, run_spacing=6)
+            ft.Row(
+                [
+                    ft.OutlinedButton(
+                        s,
+                        style=ft.ButtonStyle(
+                            shape=ft.RoundedRectangleBorder(radius=8),
+                            side=ft.BorderSide(1, ft.colors.OUTLINE),
+                            padding=ft.padding.symmetric(horizontal=12, vertical=8),
+                        ),
+                        on_click=lambda e, s=s: on_search(s),
+                    )
+                    for s in SUGGESTIONS
+                ],
+                wrap=True,
+                spacing=8,
+                run_spacing=8,
+            )
         )
     else:
         res = search_content(q)
@@ -755,7 +925,11 @@ def get_search_view(page: ft.Page, query: str, mobile: bool, on_search, on_open_
         if res["languages"]:
             controls.append(section_heading("Bahasa"))
             controls.append(
-                ft.Row([green_button(f"{l['icon']} {l['name']}", lambda e, k=l["key"]: on_open_lang(k)) for l in res["languages"]], wrap=True, spacing=6)
+                ft.Row(
+                    [green_button(l["name"], lambda e, k=l["key"]: on_open_lang(k)) for l in res["languages"]],
+                    wrap=True,
+                    spacing=8,
+                )
             )
         if res["lessons"]:
             controls.append(section_heading("Pelajaran"))
@@ -766,8 +940,8 @@ def get_search_view(page: ft.Page, query: str, mobile: bool, on_search, on_open_
                             [
                                 ft.Row(
                                     [
-                                        chip(BY_KEY[r["lang"]]["name"]),
-                                        ft.Text(r["title"], size=15, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                                        keycap(BY_KEY[r["lang"]]["name"]),
+                                        ft.Text(r["title"], size=15, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
                                     ],
                                     wrap=True,
                                     spacing=8,
@@ -786,28 +960,35 @@ def get_search_view(page: ft.Page, query: str, mobile: bool, on_search, on_open_
                     card(
                         ft.Row(
                             [
-                                chip(BY_KEY[r["lang"]]["name"]),
-                                ft.Text(r["syntax"], font_family="monospace", size=12, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
-                                ft.Text(r["desc"], size=12, color=ft.colors.ON_SURFACE_VARIANT),
+                                keycap(BY_KEY[r["lang"]]["name"]),
+                                keycap(r["syntax"]),
+                                ft.Text(r["desc"], size=12, color=ft.colors.ON_SURFACE_VARIANT, expand=True),
                             ],
                             wrap=True,
                             spacing=8,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         ),
                         padding=12,
                         on_click=lambda e, r=r: on_open_ref(r["lang"]),
                     )
                 )
         if total == 0:
-            controls.append(ft.Text("Tidak ada hasil di materi bawaan. Lihat hasil dari web di bawah.", size=13, color=ft.colors.ON_SURFACE_VARIANT))
+            controls.append(
+                ft.Text(
+                    "Tidak ada hasil di materi bawaan. Lihat hasil dari web di bawah.",
+                    size=13,
+                    color=ft.colors.ON_SURFACE_VARIANT,
+                )
+            )
         controls.append(ft.Divider(height=20, color=ft.colors.OUTLINE))
-        controls.append(section_heading("Dari web (sumber tepercaya)"))
+        controls.append(section_heading("Dari web (sumber tepercaya)", icon=ft.icons.PUBLIC))
         controls.append(
             ft.ResponsiveRow(
                 [
                     source_panel(
                         page,
                         "Wikipedia",
-                        "📖",
+                        ft.icons.MENU_BOOK_OUTLINED,
                         "Wikipedia",
                         "https://www.wikipedia.org",
                         lambda: ws.wikipedia_search(q, 4),
@@ -817,7 +998,7 @@ def get_search_view(page: ft.Page, query: str, mobile: bool, on_search, on_open_
                     source_panel(
                         page,
                         "Stack Overflow",
-                        "💬",
+                        ft.icons.FORUM_OUTLINED,
                         "Stack Overflow",
                         "https://stackoverflow.com",
                         lambda: ws.stackoverflow_search(q, None, 6),
@@ -853,10 +1034,10 @@ def get_info_view(page: ft.Page, key: str, mobile: bool, on_home):
                             card(
                                 ft.Column(
                                     [
-                                        ft.Text(h, size=18, weight=ft.FontWeight.BOLD, color=ft.colors.ON_SURFACE),
+                                        ft.Text(h, size=18, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
                                         ft.Text(t, size=14, color=ft.colors.ON_SURFACE_VARIANT),
                                     ],
-                                    spacing=6,
+                                    spacing=8,
                                 )
                             )
                             for h, t in info["sections"]
