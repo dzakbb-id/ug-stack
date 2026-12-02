@@ -260,6 +260,7 @@ def create_header(
         tooltip="Tema terang" if dark else "Tema gelap",
         on_click=lambda e: call(on_theme_toggle),
     )
+<<<<<<< HEAD
     lang_code = "EN" if ui_lang == "en" else "ID"
     lang_btn = ft.TextButton(
         text=lang_code,
@@ -271,6 +272,16 @@ def create_header(
             padding=ft.padding.symmetric(horizontal=8, vertical=4),
         ),
         on_click=lambda e: call(on_lang_toggle),
+=======
+    lang_btn = ft.PopupMenuButton(
+        content=ft.Text(f"🌐 {ui_lang.upper()}", color=fg_muted, size=12, weight=ft.FontWeight.W_600),
+        tooltip="Ganti bahasa",
+        items=[
+            ft.PopupMenuItem(text="Bahasa Indonesia", on_click=lambda e: call(on_lang_toggle, "id")),
+            ft.PopupMenuItem(text="English", on_click=lambda e: call(on_lang_toggle, "en")),
+            ft.PopupMenuItem(text="日本語", on_click=lambda e: call(on_lang_toggle, "ja")),
+        ],
+>>>>>>> ef0406031eaa72123ec2dba55cf6861320e6928a
     )
 
     if mobile:

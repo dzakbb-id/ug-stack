@@ -1,5 +1,12 @@
 """Menerjemahkan seluruh pohon kontrol Flet ke bahasa pilihan (dipanggil sebelum layar diperbarui)."""
+import re
+
 from services.i18n import translate
+
+_CODE_SNIPPET_RE = re.compile(
+    r"^\s*(?:print|input|len|range|console\.log|System\.out\.println)\s*\(.*\)\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
 
 _TEXT_ATTRS = {                                   # nama kelas -> atribut teks yang boleh diterjemahkan
     "Text": ("value",),
@@ -21,7 +28,7 @@ def _set(obj, attr: str, lang: str) -> None:
         return
     try:
         value = getattr(obj, attr, None)
-        if isinstance(value, str) and value:
+        if isinstance(value, str) and value and not _CODE_SNIPPET_RE.fullmatch(value):
             cache = getattr(obj, "_ug_tr_cache", None)
             if cache is not None and cache.get(attr) == (lang, value):
                 return
@@ -53,7 +60,7 @@ def translate_tree(root, lang: str) -> None:
                 cur_text = getattr(c, "text", None)
                 cur_key = getattr(c, "key", None)
                 src = cur_text if isinstance(cur_text, str) and cur_text else (cur_key if isinstance(cur_key, str) else None)
-                if src:
+                if src and not _CODE_SNIPPET_RE.fullmatch(src):
                     new_text = translate(src, lang)
                     if cur_text is not None or new_text != src:
                         c.text = new_text

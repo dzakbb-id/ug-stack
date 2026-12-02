@@ -1,4 +1,4 @@
-"""Pengujian: terjemahan Indonesia/Inggris (kamus, pola, pohon kontrol) dan login berdasarkan peran."""
+"""Pengujian terjemahan Indonesia/Inggris/Jepang (kamus, pola, pohon kontrol) dan login peran."""
 import ast
 import glob
 import os
@@ -8,11 +8,15 @@ import tempfile
 import unittest
 
 from components.i18n_ui import translate_tree
-from content import i18n_content_en as C
+from content import i18n_content_en as C, i18n_content_ja as J
+from content.i18n_ui_ja import UI_JA_PAIRS, UI_JA_PATTERNS
+from content.i18n_ui_pairs import UI_PAIRS, UI_PATTERNS
+from content.languages import ABOUT, INFO, LANGS, RESOURCES, ROADMAP
 from content.lessons import LESSONS
-from content.quizzes import QUIZZES
+from content.quizzes import CONCEPT_QUIZZES, QUIZZES
 from content.reference import REFERENCE
 from services import auth, i18n, storage
+from services.modules import SEED_MODULES
 from services.i18n import translate
 
 
@@ -25,26 +29,99 @@ class TestTerjemahan(unittest.TestCase):
         self.assertEqual(translate("Halo, 12345678 👋", "en"), "Hello, 12345678 👋")
         self.assertEqual(translate("Paket: Pro Plus  •  Kursus: belum ada", "en"), "Plan: Pro Plus  •  Courses: none yet")
         self.assertEqual(translate("Python Tutorial", "id"), "Tutorial Python")
+        self.assertEqual(translate("Beranda", "ja"), "ホーム")
+        self.assertEqual(translate("Home", "ja"), "ホーム")
+        self.assertEqual(translate("Pelajaran 2 dari 4", "ja"), "第2回（全4回）のレッスン")
+        self.assertEqual(translate("Lesson 2 of 4", "ja"), "第2回（全4回）のレッスン")
+        self.assertEqual(translate("第2回（全4回）のレッスン", "id"), "Pelajaran 2 dari 4")
+        self.assertEqual(translate("第2回（全4回）のレッスン", "en"), "Lesson 2 of 4")
+        self.assertEqual(translate("🌐 ID", "ja"), "🌐 JA")
+        self.assertEqual(translate("ホーム", "id"), "Beranda")
+        self.assertEqual(translate("ホーム", "en"), "Home")
         self.assertEqual(translate("Teks yang tidak dikenal", "en"), "Teks yang tidak dikenal")       # tidak error
+        self.assertEqual(translate("Unmapped text", "ja"), "Unmapped text")
         self.assertEqual(translate("", "en"), "")
         self.assertIsNone(translate(None, "en"))
         self.assertEqual(translate("Beranda", "xx"), "Beranda")                                        # bahasa tak dikenal
         self.assertEqual(i18n.other_language("id"), "en")
+        self.assertEqual(i18n.next_language("id"), "en")
+        self.assertEqual(i18n.next_language("en"), "ja")
+        self.assertEqual(i18n.next_language("ja"), "id")
 
     def test_T54_seluruh_materi_punya_terjemahan_dan_bisa_dikembalikan(self):
         for k, lessons in LESSONS.items():
-            for les, (t_en, b_en) in zip(lessons, C.LESSONS_EN[k]):
+            self.assertEqual(len(lessons), len(J.LESSONS_JA[k]), k)
+            for les, (t_en, b_en), (t_ja, b_ja) in zip(lessons, C.LESSONS_EN[k], J.LESSONS_JA[k]):
                 self.assertEqual(translate(les["title"], "en"), t_en)
                 self.assertEqual(translate(t_en, "id"), les["title"])
+                self.assertEqual(translate(les["title"], "ja"), t_ja)
+                self.assertEqual(translate(t_ja, "id"), les["title"])
+                self.assertEqual(len(les["body"].split("\n\n")), len(b_ja.split("\n\n")))
                 for pa, pb in zip(les["body"].split("\n\n"), b_en.split("\n\n")):
                     self.assertEqual(translate(pa.strip(), "en"), pb.strip())
-        for k, qs in QUIZZES.items():
-            for q, (q_en, _, ex_en) in zip(qs, C.QUIZ_EN[k]):
-                self.assertEqual(translate(q["q"], "en"), q_en)
-                self.assertEqual(translate(q["explain"], "en"), ex_en)
+                for pa, pc in zip(les["body"].split("\n\n"), b_ja.split("\n\n")):
+                    self.assertEqual(translate(pa.strip(), "ja"), pc.strip())
+        for data, en_data, ja_data in (
+                (QUIZZES, C.QUIZ_EN, J.QUIZ_JA),
+                (CONCEPT_QUIZZES, C.CONCEPT_QUIZ_EN, J.CONCEPT_QUIZ_JA)):
+            for k, qs in data.items():
+                self.assertEqual(len(qs), len(ja_data[k]), k)
+                for q, (q_en, opts_en, ex_en), (q_ja, opts_ja, ex_ja) in zip(
+                        qs, en_data[k], ja_data[k]):
+                    self.assertEqual(len(q["options"]), len(opts_ja))
+                    self.assertEqual(translate(q["q"], "en"), q_en)
+                    self.assertEqual(translate(q["q"], "ja"), q_ja)
+                    self.assertEqual(translate(q["explain"], "en"), ex_en)
+                    self.assertEqual(translate(q["explain"], "ja"), ex_ja)
+                    if opts_en is None:
+                        for option, option_ja in zip(q["options"], opts_ja):
+                            self.assertEqual(translate(option, "ja"), option_ja)
+                    else:
+                        for option, option_en, option_ja in zip(q["options"], opts_en, opts_ja):
+                            self.assertEqual(translate(option, "en"), option_en)
+                            self.assertEqual(translate(option, "ja"), option_ja)
         for k, items in REFERENCE.items():
-            for (_, desc), d_en in zip(items, C.REF_EN[k]):
+            self.assertEqual(len(items), len(J.REF_JA[k]), k)
+            for (_, desc), d_en, d_ja in zip(items, C.REF_EN[k], J.REF_JA[k]):
                 self.assertEqual(translate(desc, "en"), d_en)
+                self.assertEqual(translate(desc, "ja"), d_ja)
+        for lang in LANGS:
+            key = lang["key"]
+            self.assertEqual(translate(lang["tagline"], "ja"), J.TAGLINE_JA[key])
+        for module, _, (title_ja, desc_ja) in zip(SEED_MODULES, C.SEED_EN, J.SEED_JA):
+            self.assertEqual(translate(module["judul"], "ja"), title_ja)
+            self.assertEqual(translate(module["deskripsi"], "ja"), desc_ja)
+        for roadmap, (title_en, desc_en, notes_en), (title_ja, desc_ja, notes_ja) in zip(
+                ROADMAP, C.ROADMAP_EN, J.ROADMAP_JA):
+            self.assertEqual(translate(roadmap["title"], "ja"), title_ja)
+            self.assertEqual(translate(roadmap["desc"], "ja"), desc_ja)
+            for (_, note), note_ja in zip(roadmap["steps"], notes_ja):
+                self.assertEqual(translate(note, "ja"), note_ja)
+        for key, info in INFO.items():
+            title, sections = info["title"], info["sections"]
+            title_ja, sections_ja = J.INFO_JA[key]
+            self.assertEqual(translate(title, "ja"), title_ja)
+            for (heading, body), (heading_ja, body_ja) in zip(sections, sections_ja):
+                self.assertEqual(translate(heading, "ja"), heading_ja)
+                self.assertEqual(translate(body, "ja"), body_ja)
+        for key, (id_text, en_text) in ABOUT.items():
+            self.assertEqual(translate(id_text, "ja"), J.ABOUT_JA[key])
+            self.assertEqual(translate(en_text, "ja"), J.ABOUT_JA[key])
+        for key, rows in RESOURCES.items():
+            for (_, _, id_text, en_text), ja_text in zip(rows, J.RESOURCES_JA[key]):
+                self.assertEqual(translate(id_text, "ja"), ja_text)
+                self.assertEqual(translate(en_text, "ja"), ja_text)
+
+    def test_T54a_semua_pasangan_dan_pola_ui_memiliki_terjemahan_jepang(self):
+        mapped_pairs = {(id_text, en_text) for id_text, en_text, _ in UI_JA_PAIRS}
+        mapped_patterns = {(id_text, en_text) for id_text, en_text, _ in UI_JA_PATTERNS}
+        self.assertEqual(set(UI_PAIRS) - mapped_pairs, set())
+        self.assertEqual(set(UI_PATTERNS) - mapped_patterns, set())
+        for language_name in (
+                "HTML", "CSS", "JavaScript", "Python", "SQL", "Java", "PHP", "C", "C++", "C#", "React", "MySQL",
+                "🐍 Python", "⚛️ React", "☕ Java", "🟨 JS", "🌐 HTML", "🐬 MySQL"):
+            self.assertEqual(translate(language_name, "ja"), language_name)
+        self.assertEqual(translate("UG-Stack", "ja"), "UG-Stack")
 
     def test_T55_pohon_kontrol_diterjemahkan_tanpa_menyentuh_data(self):
         class Control:
@@ -72,6 +149,10 @@ class TestTerjemahan(unittest.TestCase):
         self.assertEqual([o.key for o in dd.options], ["Semua", "Python"])                       # kunci data tetap
         self.assertEqual(dd.value, "Semua")
         self.assertEqual(c[4].value, "print('Pengenalan HTML')")                                 # kode tidak ikut berubah
+        translate_tree(tree, "ja")
+        self.assertEqual(c[0].value, "練習問題とクイズ")
+        self.assertEqual(c[1].content.text, "保存")
+        self.assertEqual(tf.label, "パスワード")
         translate_tree(tree, "id")                                                               # kembali ke Indonesia
         self.assertEqual(c[0].value, "Latihan dan Quiz")
         self.assertEqual(c[1].content.text, "Simpan")
@@ -79,7 +160,8 @@ class TestTerjemahan(unittest.TestCase):
 
     def test_T56_teks_antarmuka_di_kode_terjemahannya_lengkap(self):
         """Semua teks tampilan di kode harus punya terjemahan, kecuali nama merek/teknis pada daftar di bawah."""
-        allowed = {"Admin123", "Android", "App Store", "Basic", "C#", "C++", "Cheat sheet", "DEV Community", "Dashboard",
+        allowed = {"Admin123", "Android", "App Store", "Bahasa Indonesia", "Basic", "C#", "C++", "Cheat sheet",
+                   "DEV Community", "Dashboard", "English",
                    "FLET_APP_STORAGE_DATA", "GANTI_PASSWORD", "Ganti ke Bahasa Indonesia", "GitHub", "Google Play",
                    "HAPUS_PENGGUNA", "Instagram", "Java", "JavaScript", "LOGIN_PERAN_SALAH", "Level", "Lifetime", "LinkedIn",
                    "Login", "Logout", "MDN Web Docs", "MySQL", "Password", "Pro Plus", "Python", "RESET_PASSWORD", "React",
@@ -103,8 +185,9 @@ class TestTerjemahan(unittest.TestCase):
                    "UG_EMAIL_WEBHOOK_URL", "UG_SMTP_PASSWORD", "RESOLVE_LUPA_PASSWORD", "mailto:{}?{}",
                    '"success"', "Accept", "GMAIL_APP_PASSWORD", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) UGStack/8.0",
                    "Origin", "Referer", "UG_ENABLE_FORMSUBMIT", "User-Agent", "Professional",
-                   "LOGIN_RESET_KEDALUWARSA", "RESET_PASSWORD_SELESAI", "TOMBOL_SETUJU_RESET_10_MENIT",
-                   "RENDER_EXTERNAL_URL", "{}/api/reset-approve?{}"}
+                   "LOGIN_RESET_KEDALUWARSA", "RESET_PASSWORD_SELESAI", "RESET_PASSWORD_EMAIL",
+                   "UBAH_EMAIL", "TOMBOL_SETUJU_RESET_5_MENIT",
+                   "RENDER_EXTERNAL_URL", "{}/api/reset-approve?{}", "{}/api/reset-password?{}"}
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         files = glob.glob(os.path.join(root, "views", "*.py")) + glob.glob(os.path.join(root, "components", "*.py")) + \
                 [os.path.join(root, "main.py")] + glob.glob(os.path.join(root, "services", "*.py"))
@@ -116,7 +199,7 @@ class TestTerjemahan(unittest.TestCase):
             if re.fullmatch(r"[a-z0-9_\-./:#@%,\[\]()=<>{}|\\*+&]+", s) or s.startswith(("ft.", "http", "#", "/", "%", "<", "^")):
                 return False
             return not (re.fullmatch(r"[A-Z0-9_]+", s) and len(s) < 14)
-        missing = set()
+        missing, missing_ja = set(), set()
         for f in files:
             if os.path.basename(f) in skip:
                 continue
@@ -132,15 +215,22 @@ class TestTerjemahan(unittest.TestCase):
                     if looks_ui(t) and re.search(r"[A-Za-z]{3,}", t.replace("{}", "")) and \
                             translate(t, "en") == t and translate(t, "id") == t:
                         missing.add(t)
+                    if looks_ui(t) and translate(t, "ja") == t:
+                        missing_ja.add(t)
                 if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef)) and n.body and isinstance(n.body[0], ast.Expr) \
                         and isinstance(getattr(n.body[0], "value", None), ast.Constant):
                     doc.add(id(n.body[0].value))
             for n in ast.walk(tree):
                 if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in inside and id(n) not in doc \
-                        and looks_ui(n.value) and translate(n.value, "en") == n.value and translate(n.value, "id") == n.value:
-                    missing.add(n.value)
+                        and looks_ui(n.value):
+                    if translate(n.value, "en") == n.value and translate(n.value, "id") == n.value:
+                        missing.add(n.value)
+                    if translate(n.value, "ja") == n.value:
+                        missing_ja.add(n.value)
         missing -= allowed
+        missing_ja -= allowed
         self.assertEqual(sorted(missing), [], "Teks antarmuka tanpa terjemahan: tambahkan ke content/i18n_ui_pairs.py")
+        self.assertEqual(sorted(missing_ja), [], "Teks antarmuka belum diterjemahkan ke Jepang")
 
 
 class TestLoginPeran(unittest.TestCase):
