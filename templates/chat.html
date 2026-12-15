@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import svg_icon %}
+{% block content %}
+<div class="page-banner">
+  <div class="container row-between">
+    <div class="stack-xs">
+      <h1>{{ t("Diskusi & Layanan CS") }}</h1>
+      <p>{{ t("Tanyakan materi pemrograman atau kendala akun; Asisten Bot CS siap merespons otomatis.") }}</p>
+    </div>
+    <span class="keycap">#{{ channel }}</span>
+  </div>
+</div>
+
+<div class="container stack">
+  <div class="tabs-bar">
+    {% for ch in channels %}
+    <a href="/chat?channel={{ ch }}" class="tab-btn {% if ch == channel %}is-active{% endif %}">#{{ ch }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="card stack-sm">
+    <span class="text-xs muted">{{ t("Topik bantuan cepat") }}</span>
+    <div class="row-wrap">
+      {% for qp in quick_prompts %}
+      <button type="button" class="btn btn-secondary btn-sm" onclick="var el=document.getElementById('chat-text-input');if(el){el.value=this.textContent;el.focus();}">{{ t(qp) }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card stack">
+    <div id="chat-feed-wrap">
+      {% include 'partials/chat_messages.html' %}
+    </div>
+
+    {% if user %}
+    <form hx-post="/chat/send" hx-target="#chat-feed-wrap" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful) this.reset()" class="input-group">
+      <input type="hidden" name="channel" value="{{ channel }}">
+      <input id="chat-text-input" type="text" name="text" class="input" maxlength="400" placeholder="{{ t('Tulis pesan atau tanyakan ke @bot...') }}" required>
+      <button type="submit" class="btn btn-primary">{{ svg_icon('chat', 'svg-icon svg-icon-sm') }}<span>{{ t("Kirim") }}</span></button>
+    </form>
+    {% else %}
+    <div class="alert row-between">
+      <span>{{ t("Silakan login untuk mengirim pesan di ruang diskusi.") }}</span>
+      <a href="/login" class="btn btn-primary btn-sm">{{ t("Masuk") }}</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

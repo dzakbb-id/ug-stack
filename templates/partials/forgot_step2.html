@@ -1,0 +1,42 @@
+<div class="stack">
+  <div class="card-alt stack-sm">
+    <div class="row-wrap">
+      <span class="keycap">{{ t("MASA BERLAKU 5 MENIT") }}</span>
+      <span class="keycap">{{ t("MAKS. 5 PERCOBAAN") }}</span>
+    </div>
+    <span class="text-sm">{{ t(status_msg) if status_msg else email }}</span>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-err">{{ t(error) }}</div>
+  {% endif %}
+
+  <form hx-post="/forgot-password/verify" hx-target="#forgot-flow-box" hx-swap="innerHTML" class="stack">
+    <input type="hidden" name="email" value="{{ email }}">
+    <div class="field">
+      <label for="otp-code-input" class="field-label">{{ t("Kode OTP 6 digit") }}</label>
+      <input id="otp-code-input" type="text" name="otp_code" class="input mono" maxlength="6" placeholder="123456" inputmode="numeric" required autofocus>
+    </div>
+    <div class="field">
+      <label for="otp-new-pw" class="field-label">{{ t("Password baru (min. 8 karakter, huruf + angka)") }}</label>
+      <input id="otp-new-pw" type="password" name="new_password" class="input" required>
+    </div>
+    <div class="field">
+      <label for="otp-conf-pw" class="field-label">{{ t("Konfirmasi password baru") }}</label>
+      <input id="otp-conf-pw" type="password" name="confirm_password" class="input" required>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%">{{ t("Verifikasi & Simpan") }}</button>
+  </form>
+
+  <div class="row-between">
+    <form hx-post="/forgot-password/request" hx-target="#forgot-flow-box" hx-swap="innerHTML" style="margin:0">
+      <input type="hidden" name="email" value="{{ email }}">
+      <button type="submit" class="btn btn-secondary btn-sm" {% if cooldown and cooldown > 0 %}data-cooldown="{{ cooldown }}" data-label="{{ t('Kirim ulang kode') }}"{% endif %}>
+        {{ t("Kirim ulang kode") }}
+      </button>
+    </form>
+    <button type="button" class="btn btn-ghost btn-sm" hx-get="/forgot-password?email={{ email|urlencode }}&step=1" hx-target="#forgot-flow-box" hx-swap="innerHTML">
+      {{ t("Ubah email") }}
+    </button>
+  </div>
+</div>

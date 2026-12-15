@@ -7,7 +7,7 @@ import shutil
 import tempfile
 import unittest
 
-from components.i18n_ui import translate_tree
+from routes.deps import tr, tr_lines
 from content import i18n_content_en as C, i18n_content_ja as J
 from content.i18n_ui_ja import UI_JA_PAIRS, UI_JA_PATTERNS
 from content.i18n_ui_pairs import UI_PAIRS, UI_PATTERNS
@@ -123,80 +123,60 @@ class TestTerjemahan(unittest.TestCase):
             self.assertEqual(translate(language_name, "ja"), language_name)
         self.assertEqual(translate("UG-Stack", "ja"), "UG-Stack")
 
-    def test_T55_pohon_kontrol_diterjemahkan_tanpa_menyentuh_data(self):
-        class Control:
-            def __init__(self, **kw):
-                self.tooltip = None
-                self.__dict__.update(kw)
-        class Text(Control): pass
-        class ElevatedButton(Control): pass
-        class TextField(Control): pass
-        class Dropdown(Control): pass
-        class Option(Control): pass
-        class Column(Control): pass
-        class Container(Control): pass
-        dd = Dropdown(label="Bahasa", options=[Option(key="Semua", text="Semua"), Option(key="Python", text="Python")], value="Semua")
-        tf = TextField(label="Password", hint_text="Cari modul...", value="Cari modul...")       # value = isi pengguna
-        tree = Column(controls=[Text(value="Latihan dan Quiz"), Container(content=ElevatedButton(text="Simpan", tooltip="Tutup")),
-                                tf, dd, Text(value="print('Pengenalan HTML')")])
-        translate_tree(tree, "en")
-        c = tree.controls
-        self.assertEqual(c[0].value, "Exercises and Quizzes")
-        self.assertEqual((c[1].content.text, c[1].content.tooltip), ("Save", "Close"))
-        self.assertEqual((tf.label, tf.hint_text), ("Password", "Search modules..."))
-        self.assertEqual(tf.value, "Cari modul...")                                              # isi pengguna tidak diubah
-        self.assertEqual([o.text for o in dd.options], ["All", "Python"])
-        self.assertEqual([o.key for o in dd.options], ["Semua", "Python"])                       # kunci data tetap
-        self.assertEqual(dd.value, "Semua")
-        self.assertEqual(c[4].value, "print('Pengenalan HTML')")                                 # kode tidak ikut berubah
-        translate_tree(tree, "ja")
-        self.assertEqual(c[0].value, "練習問題とクイズ")
-        self.assertEqual(c[1].content.text, "保存")
-        self.assertEqual(tf.label, "パスワード")
-        translate_tree(tree, "id")                                                               # kembali ke Indonesia
-        self.assertEqual(c[0].value, "Latihan dan Quiz")
-        self.assertEqual(c[1].content.text, "Simpan")
-        translate_tree(None, "en")                                                               # aman untuk None
+    def test_T55_pembantu_terjemahan_template_multibahasa(self):
+        self.assertEqual(tr("Latihan dan Quiz", "en"), "Exercises and Quizzes")
+        self.assertEqual(tr("Latihan dan Quiz", "ja"), "練習問題とクイズ")
+        self.assertEqual(tr("Exercises and Quizzes", "id"), "Latihan dan Quiz")
+        self.assertEqual(tr("Password", "ja"), "パスワード")
+        self.assertEqual(tr("for x in items:", "en"), "for x in items:")
+        multi = tr("Paragraf satu.\n\nSimpan", "ja")
+        self.assertIn("保存", multi)
+        self.assertIn("0 baris ditemukan.", tr_lines("0 baris ditemukan.", "id"))
+        self.assertIn("0 rows found.", tr_lines("0 baris ditemukan.", "en"))
+        self.assertIsNone(tr(None, "en"))
 
     def test_T56_teks_antarmuka_di_kode_terjemahannya_lengkap(self):
         """Semua teks tampilan di kode harus punya terjemahan, kecuali nama merek/teknis pada daftar di bawah."""
         allowed = {"Admin123", "Android", "App Store", "Bahasa Indonesia", "Basic", "C#", "C++", "Cheat sheet",
-                   "DEV Community", "Dashboard", "English",
+                   "Content-Disposition", "DEV Community", "Dashboard", "English",
                    "FLET_APP_STORAGE_DATA", "GANTI_PASSWORD", "Ganti ke Bahasa Indonesia", "GitHub", "Google Play",
-                   "HAPUS_PENGGUNA", "Instagram", "Java", "JavaScript", "LOGIN_PERAN_SALAH", "Level", "Lifetime", "LinkedIn",
-                   "Login", "Logout", "MDN Web Docs", "MySQL", "Password", "Pro Plus", "Python", "RESET_PASSWORD", "React",
-                   "Reset", "Reset password", "Roadmap", "Stack Overflow", "Switch to English", "UG-Stack",
-                   "UG-Stack - Learn to Code", "UG-Stack Home", "UG-Stack Learning Platform", "UG-Stack Spaces",
-                   "UG_ADMIN_PASSWORD", "UG_ADMIN_MASTER_PASSWORD", "UGStack_Admin_Rahasia_Gunadarma_2026!", "Upgrade", "Username",
-                   "Wikipedia", "iOS", "jQuery", "lIO", "list comprehension", "useState", "❮ Dashboard", "💾 Data (CSV/Backup)",
-                   "JAN", "MAR", "JUL", "SEP", "NOV", "Jan", "Mar", "Jul", "Sep", "Nov", "UBAH_FOTO", "UBAH_USERNAME", "data:image/{};base64,{}",
-                   "avatar__{}.{}", "ugstack-upload-secret-2026",
-                   "FLET_SECRET_KEY", "FLET_UPLOAD_DIR", "_FletUpload__upload_dir",
-                   "_ug_avatar_on_result", "_ug_avatar_on_upload", "_ug_quiz_token", "CS-24/7",
-                   "🐍 Python", "⚛️ React", "☕ Java", "🟨 JS", "🌐 HTML", "🐬 MySQL",
-                   "📋 Cheat sheet", "Mode: {}", "memilih {}, akun {}", "pendaftaran mandiri {}", "percobaan ke-{}",
-                   "{} dibuat, {} dilewati", "{} ditambah, {} dilewati", "ADMIN_KODE_GAGAL", "🛡️ Admin",
-                   "reset non-admin ({})",
-                   "LOGIN_ADMIN_DITOLAK", "LOGIN_ADMIN_GAGAL", "LOGIN_ADMIN_KODE", "admin mencoba login dengan password",
-                   "akun admin '{}' tidak ditemukan", "insertion sort", "merge sort",
-                   "[UG-Stack] Kunci admin dibuat di berkas admin_key.txt (jangan diunggah). Salin isinya ke tools/admin_generator.html untuk mendapatkan kode login admin.",
-                   "{} {} - Cheat Sheet", "print\\((.*?)\\)",
-                   "Content-Type", "From", "To", "Subject", "Reply-To",
-                   "UG_EMAIL_WEBHOOK_URL", "UG_SMTP_PASSWORD", "RESOLVE_LUPA_PASSWORD", "mailto:{}?{}",
-                   '"success"', "Accept", "GMAIL_APP_PASSWORD", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) UGStack/8.0",
+                   "HAPUS_PENGGUNA", "HTTP_ONLY", "HX-Request", "HX-Trigger", "Instagram", "Java", "JavaScript",
+                   "LOGIN_PERAN_SALAH", "Level", "Lifetime", "LinkedIn", "Linear Search", "Binary Search",
+                   "Insertion Sort", "Merge Sort", "Login", "Logout", "MDN Web Docs", "MySQL", "Password",
+                   "Pro Plus", "Python", "RESET_PASSWORD", "React", "Reset", "Reset password", "Roadmap",
+                   "SameSite", "Sementara123", "Service-Worker-Allowed", "Stack Overflow", "Switch to English",
+                   "UG-Stack", "UG-Stack - Learn to Code", "UG-Stack Home", "UG-Stack Learning Platform",
+                   "UG-Stack Spaces", "UG_ADMIN_PASSWORD", "UG_ADMIN_MASTER_PASSWORD",
+                   "UGStack_Admin_Rahasia_Gunadarma_2026!", "Upgrade", "Username", "Username / NPM", "Wikipedia",
+                   "Cobalt", "Detail", "Emerald", "Graphite", "Reset Password", "Simulator", "Slate", "iOS", "jQuery",
+                   "lIO", "list comprehension", "useState", "programming language", "{} language", "CS-24/7",
+                   "Mode: {}", "memilih {}, akun {}", "pendaftaran mandiri {}", "percobaan ke-{}",
+                   "{} dibuat, {} dilewati", "{} ditambah, {} dilewati", "ADMIN_KODE_GAGAL",
+                   "reset non-admin ({})", "LOGIN_ADMIN_DITOLAK", "LOGIN_ADMIN_GAGAL", "LOGIN_ADMIN_KODE",
+                   "admin mencoba login dengan password", "akun admin '{}' tidak ditemukan",
+                   "insertion sort", "merge sort", "{} {} - Cheat Sheet", "print\\((.*?)\\)",
+                   "Content-Type", "From", "To", "Subject", "Reply-To", "UG_EMAIL_WEBHOOK_URL",
+                   "UG_SMTP_PASSWORD", "RESOLVE_LUPA_PASSWORD", "mailto:{}?{}", '"success"', "Accept",
+                   "GMAIL_APP_PASSWORD", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) UGStack/8.0",
                    "Origin", "Referer", "UG_ENABLE_FORMSUBMIT", "User-Agent", "Professional",
                    "LOGIN_RESET_KEDALUWARSA", "RESET_PASSWORD_SELESAI", "RESET_PASSWORD_EMAIL",
-                   "UBAH_EMAIL", "TOMBOL_SETUJU_RESET_5_MENIT",
-                   "RENDER_EXTERNAL_URL", "{}/api/reset-approve?{}", "{}/api/reset-password?{}"}
+                   "UBAH_EMAIL", "TOMBOL_SETUJU_RESET_5_MENIT", "UBAH_FOTO", "UBAH_USERNAME",
+                   "data:image/{};base64,{}", "avatar__{}.{}", "ugstack-session-secret-2026",
+                   "ugstack_modules.csv", "RENDER_EXTERNAL_URL", "{}/api/reset-approve?{}",
+                   "{}/api/reset-password?{}", "Memuat data langsung...", "memuat data", "FLET_SECRET_KEY"}
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        files = glob.glob(os.path.join(root, "views", "*.py")) + glob.glob(os.path.join(root, "components", "*.py")) + \
-                [os.path.join(root, "main.py")] + glob.glob(os.path.join(root, "services", "*.py"))
-        skip = {"web_sources.py", "storage.py", "algorithms.py", "simulator.py", "i18n.py", "i18n_ui.py"}
+        files = glob.glob(os.path.join(root, "routes", "*.py")) + [os.path.join(root, "main.py")] + \
+                glob.glob(os.path.join(root, "services", "*.py"))
+        skip = {"web_sources.py", "storage.py", "algorithms.py", "simulator.py", "i18n.py"}
 
         def looks_ui(s):
             if len(s) < 2 or not re.search(r"[A-Za-z]", s) or "\n" in s or len(s) > 230:
                 return False
-            if re.fullmatch(r"[a-z0-9_\-./:#@%,\[\]()=<>{}|\\*+&]+", s) or s.startswith(("ft.", "http", "#", "/", "%", "<", "^")):
+            if re.fullmatch(r"[a-z0-9_\-./:#@%,\[\]()=<>{}|\\*+&=?;'\" ]+", s) and ("/" in s or "-" in s or "_" in s or "=" in s) and " " not in s:
+                return False
+            if re.fullmatch(r"[a-z0-9_\-./:#@%,\[\]()=<>{}|\\*+&]+", s) or s.startswith(("ft.", "http", "#", "/", "%", "<", "^", "data:")):
+                return False
+            if any(tok in s for tok in ("attachment; filename=", "text/", "application/", "image/", "x-forwarded", "set-cookie", "<svg", "</svg>")):
                 return False
             return not (re.fullmatch(r"[A-Z0-9_]+", s) and len(s) < 14)
         missing, missing_ja = set(), set()
@@ -227,6 +207,15 @@ class TestTerjemahan(unittest.TestCase):
                         missing.add(n.value)
                     if translate(n.value, "ja") == n.value:
                         missing_ja.add(n.value)
+        for f in glob.glob(os.path.join(root, "templates", "**", "*.html"), recursive=True):
+            with open(f, encoding="utf-8") as fh:
+                txt = fh.read()
+            for _, s in re.findall(r"""\b(?:t|tl)\(\s*(['"])(.*?)\1\s*\)""", txt):
+                if looks_ui(s):
+                    if translate(s, "en") == s and translate(s, "id") == s:
+                        missing.add(s)
+                    if translate(s, "ja") == s:
+                        missing_ja.add(s)
         missing -= allowed
         missing_ja -= allowed
         self.assertEqual(sorted(missing), [], "Teks antarmuka tanpa terjemahan: tambahkan ke content/i18n_ui_pairs.py")

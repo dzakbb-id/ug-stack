@@ -1,0 +1,59 @@
+<div class="stack">
+  <div class="card stack">
+    <strong style="font-size:17px">{{ t("Tambah Soal Quiz Kustom") }}</strong>
+    <form hx-post="/admin/quiz/add" hx-target="#admin-tab-body" hx-swap="innerHTML" class="grid grid-2">
+      <div class="field">
+        <label for="qa-lang" class="field-label">{{ t("Bahasa") }}</label>
+        <select id="qa-lang" name="lang_key" class="select">
+          {% for l in langs %}
+          <option value="{{ l.key }}">{{ l.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="qa-ans" class="field-label">{{ t("Kunci Jawaban") }}</label>
+        <select id="qa-ans" name="answer" class="select">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+      </div>
+      <div class="field span-all">
+        <label for="qa-q" class="field-label">{{ t("Pertanyaan") }}</label>
+        <input id="qa-q" type="text" name="q" class="input" required>
+      </div>
+      <div class="field"><label class="field-label">A</label><input type="text" name="opt_a" class="input" required></div>
+      <div class="field"><label class="field-label">B</label><input type="text" name="opt_b" class="input" required></div>
+      <div class="field"><label class="field-label">C</label><input type="text" name="opt_c" class="input" required></div>
+      <div class="field"><label class="field-label">D</label><input type="text" name="opt_d" class="input" required></div>
+      <div class="field span-all">
+        <label for="qa-exp" class="field-label">{{ t("Penjelasan kunci jawaban") }}</label>
+        <input id="qa-exp" type="text" name="explain" class="input">
+      </div>
+      <div class="span-all"><button type="submit" class="btn btn-primary">{{ t("Simpan Soal") }}</button></div>
+    </form>
+  </div>
+
+  <div class="card stack">
+    <strong style="font-size:17px">{{ t("Soal Kustom Tersimpan") }} ({{ custom_questions|length }})</strong>
+    {% if custom_questions %}
+      {% for cq in custom_questions %}
+      <div class="card-alt row-between" style="padding:12px">
+        <div class="stack-xs" style="flex:1">
+          <div class="row-wrap"><span class="keycap">{{ cq.lang }}</span><span class="keycap">#{{ cq.id }}</span></div>
+          <strong>{{ cq.q }}</strong>
+        </div>
+        <form hx-post="/admin/quiz/delete" hx-target="#admin-tab-body" hx-swap="innerHTML" style="margin:0">
+          <input type="hidden" name="lang_key" value="{{ cq.lang }}">
+          <input type="hidden" name="qid" value="{{ cq.id }}">
+          <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--error)">{{ t("Hapus") }}</button>
+        </form>
+      </div>
+      {% endfor %}
+    {% else %}
+      <span class="muted text-sm">{{ t("Belum ada soal kustom.") }}</span>
+    {% endif %}
+  </div>
+</div>
+{% include 'partials/toast_oob.html' %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import svg_icon %}
+
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-wrap card stack">
+    <div class="role-switch">
+      <a href="/login?role=mahasiswa" class="role-btn {% if role == 'mahasiswa' %}is-active{% endif %}">
+        {{ svg_icon('book', 'svg-icon svg-icon-sm') }}
+        <span>{{ t("Mahasiswa") }}</span>
+      </a>
+      <a href="/login?role=dosen" class="role-btn {% if role == 'dosen' %}is-active{% endif %}">
+        {{ svg_icon('shield', 'svg-icon svg-icon-sm') }}
+        <span>{{ t("Dosen") }}</span>
+      </a>
+    </div>
+
+    <div class="stack-xs">
+      <h1 style="margin:0;font-size:24px">{{ t("Login Mahasiswa") if role == 'mahasiswa' else t("Login Dosen") }}</h1>
+      <p class="muted text-sm" style="margin:0">
+        {% if role == 'mahasiswa' %}
+          {{ t("Masukkan nama lengkap, NPM, dan password Anda.") }}
+        {% else %}
+          {{ t("Masukkan username dosen dan password Anda.") }}
+        {% endif %}
+      </p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-err">{{ t(error) }}</div>
+    {% endif %}
+
+    <form method="post" action="/login" class="stack">
+      <input type="hidden" name="role" value="{{ role }}">
+
+      {% if role == 'mahasiswa' %}
+      <div class="field">
+        <label for="login-fullname" class="field-label">{{ t("Nama Lengkap Mahasiswa (wajib)") }}</label>
+        <input id="login-fullname" type="text" name="full_name" value="{{ form_data.full_name or '' }}" class="input" required autofocus>
+      </div>
+      <div class="field">
+        <label for="login-npm" class="field-label">{{ t("NPM Mahasiswa (wajib)") }}</label>
+        <input id="login-npm" type="text" name="npm" value="{{ form_data.npm or '' }}" class="input mono" required>
+      </div>
+      {% else %}
+      <div class="field">
+        <label for="login-username" class="field-label">{{ t("Username Dosen") }}</label>
+        <input id="login-username" type="text" name="username" value="{{ form_data.username or '' }}" class="input" required autofocus>
+      </div>
+      {% endif %}
+
+      <div class="field">
+        <label for="login-password" class="field-label">{{ t("Password") }}</label>
+        <input id="login-password" type="password" name="password" class="input" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%">{{ t("Masuk") }}</button>
+    </form>
+
+    <div class="stack-sm" style="align-items:center">
+      <a href="/forgot-password" class="btn btn-ghost btn-sm">{{ svg_icon('lock', 'svg-icon svg-icon-sm') }}<span>{{ t("Lupa password?") }}</span></a>
+      {% if role == 'mahasiswa' and reg_open %}
+      <a href="/register" class="btn btn-ghost btn-sm">{{ t("Belum punya akun? Daftar") }}</a>
+      {% endif %}
+      <a href="/" class="btn btn-ghost btn-sm">❮ {{ t("Kembali ke Beranda") }}</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

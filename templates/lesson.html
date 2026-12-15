@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import svg_icon %}
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <div class="row-between">
+      <div class="row">
+        <div class="lang-logo-box"><img src="{{ logo_for(lang_obj.key) }}" alt="{{ lang_obj.name }}"></div>
+        <div class="stack-xs">
+          <h1>{{ t("Tutorial") }} {{ lang_obj.name }}</h1>
+          <p>{{ t("Pelajaran") }} {{ idx + 1 }} {{ t("dari") }} {{ lessons|length }}: {{ t(lesson.title) }}</p>
+        </div>
+      </div>
+      <div class="row-wrap">
+        <span class="chip">{{ t(lang_obj.level) }}</span>
+        <span class="keycap">{{ lessons|length }} {{ t("pelajaran") }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container stack">
+  <div class="lesson-layout">
+    <aside class="sidebar-box stack-sm">
+      <strong style="font-size:15px">{{ t("Tutorial") }} {{ lang_obj.name }}</strong>
+
+      <div class="mobile-only-select" style="display:block">
+        <select class="select desktop-hide" aria-label="{{ t('Pilih pelajaran') }}" onchange="if(this.value) window.location.href=this.value">
+          {% for l in lessons %}
+          <option value="/lesson/{{ lang_obj.key }}/{{ loop.index0 }}" {% if loop.index0 == idx %}selected{% endif %}>{{ "%02d"|format(loop.index) }}. {{ t(l.title) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="desktop-only stack-xs">
+        {% for l in lessons %}
+        <a href="/lesson/{{ lang_obj.key }}/{{ loop.index0 }}" class="side-item {% if loop.index0 == idx %}is-active{% endif %}">
+          <span class="mono text-xs">{{ "%02d"|format(loop.index) }}</span>
+          <span>{{ t(l.title) }}</span>
+        </a>
+        {% endfor %}
+      </div>
+
+      <hr style="border:0;border-top:1px solid var(--outline);margin:4px 0">
+      <a href="/references/{{ lang_obj.key }}" class="btn btn-ghost btn-sm" style="justify-content:flex-start">{{ svg_icon('terminal', 'svg-icon svg-icon-sm') }}<span>{{ t("Ringkasan sintaks") }}</span></a>
+      <a href="/quiz/{{ lang_obj.key }}" class="btn btn-ghost btn-sm" style="justify-content:flex-start">{{ svg_icon('award', 'svg-icon svg-icon-sm') }}<span>{{ t("Quiz & sertifikat") }}</span></a>
+    </aside>
+
+    <div class="stack">
+      <article class="card stack">
+        <div class="row-wrap">
+          <span class="keycap">{{ lang_obj.name }}</span>
+          <span class="chip">{{ t("Pelajaran") }} {{ idx + 1 }}</span>
+        </div>
+        <h2 style="margin:0;font-size:22px;font-weight:700">{{ t(lesson.title) }}</h2>
+
+        {% for p in paragraphs %}
+        <p style="margin:0;font-size:15px;line-height:1.65">{{ t(p) }}</p>
+        {% endfor %}
+
+        {% if lesson.code %}
+        <div class="code-block">
+          <div class="code-block-head">
+            <span>{{ lang_obj.name }} — {{ t(lesson.title) }}</span>
+            <button type="button" class="copy-btn" data-copy="{{ lesson.code|e }}">{{ t("Salin kode") }}</button>
+          </div>
+          <pre><code>{{ lesson.code }}</code></pre>
+        </div>
+        <div>
+          <a href="/tryit?lang={{ lang_obj.name|urlencode }}&code={{ encoded_code }}" class="btn btn-primary">{{ t("Coba Sendiri ❯") }}</a>
+        </div>
+        {% endif %}
+
+        <hr style="border:0;border-top:1px solid var(--outline);margin:4px 0">
+        <div class="row-between">
+          {% if idx > 0 %}
+          <a href="/lesson/{{ lang_obj.key }}/{{ idx - 1 }}" class="btn btn-secondary">❮ {{ t("Sebelumnya") }}</a>
+          {% else %}
+          <span class="btn btn-secondary" style="opacity:0.45;pointer-events:none">❮ {{ t("Sebelumnya") }}</span>
+          {% endif %}
+
+          {% if is_last %}
+          <a href="/quiz/{{ lang_obj.key }}" class="btn btn-primary">{{ t("Ikut Quiz ❯") }}</a>
+          {% else %}
+          <a href="/lesson/{{ lang_obj.key }}/{{ idx + 1 }}" class="btn btn-primary">{{ t("Selanjutnya ❯") }}</a>
+          {% endif %}
+        </div>
+      </article>
+
+      <div id="lesson-web-panel" hx-get="/partials/lesson-web/{{ lang_obj.key }}" hx-trigger="load" hx-swap="innerHTML">
+        <div class="card"><span class="muted text-sm">{{ t("Memuat data langsung...") }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+@media (min-width: 769px) { .desktop-hide { display: none; } }
+</style>
+{% endblock %}

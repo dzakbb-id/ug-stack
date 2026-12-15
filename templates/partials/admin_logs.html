@@ -1,0 +1,57 @@
+<div class="card stack">
+  <div class="row-between">
+    <strong style="font-size:17px">{{ t("Log Aktivitas") }}</strong>
+    <span class="keycap">{{ cur_page }} / {{ total_pages }}</span>
+  </div>
+
+  <form hx-get="/admin/tab/log" hx-target="#admin-tab-body" hx-swap="innerHTML" class="input-group">
+    <input type="text" name="log_kw" value="{{ log_kw }}" class="input" placeholder="{{ t('Cari aksi, pengguna, atau detail...') }}">
+    <button type="submit" class="btn btn-primary">{{ t("Cari") }}</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t("Waktu") }}</th>
+          <th>{{ t("Pengguna") }}</th>
+          <th>{{ t("Aksi") }}</th>
+          <th>{{ t("Detail") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if logs %}
+          {% for lg in logs %}
+          <tr>
+            <td class="mono text-xs">{{ lg.time }}</td>
+            <td class="mono"><strong>{{ lg.actor }}</strong></td>
+            <td><span class="keycap">{{ lg.action }}</span></td>
+            <td class="text-xs">{{ lg.detail }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="4" class="muted">{{ t("Belum ada log aktivitas.") }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="row-between">
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      {% if cur_page <= 1 %}disabled{% endif %}
+      hx-get="/admin/tab/log?log_page={{ cur_page - 1 }}&log_kw={{ log_kw|urlencode }}"
+      hx-target="#admin-tab-body"
+      hx-swap="innerHTML">❮ {{ t("Sebelumnya") }}</button>
+    <span class="text-xs muted mono">{{ t("Halaman") }} {{ cur_page }} / {{ total_pages }}</span>
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      {% if cur_page >= total_pages %}disabled{% endif %}
+      hx-get="/admin/tab/log?log_page={{ cur_page + 1 }}&log_kw={{ log_kw|urlencode }}"
+      hx-target="#admin-tab-body"
+      hx-swap="innerHTML">{{ t("Selanjutnya") }} ❯</button>
+  </div>
+</div>
+{% include 'partials/toast_oob.html' %}

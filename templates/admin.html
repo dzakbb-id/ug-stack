@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-banner">
+  <div class="container row-between">
+    <div class="stack-xs">
+      <h1>{{ t("Panel Admin & Pengajar") }}</h1>
+      <p>{{ t("Kelola pengguna, progres belajar, soal quiz, cadangan data, dan konfigurasi SMTP.") }}</p>
+    </div>
+    <a href="/dashboard" class="btn btn-secondary">❮ {{ t("Dasbor") }}</a>
+  </div>
+</div>
+
+<div class="container stack">
+  <div class="tabs-bar">
+    {% for tk, tlabel in tabs %}
+    <a
+      href="/admin?tab={{ tk }}"
+      class="tab-btn {% if tk == tab %}is-active{% endif %}"
+      hx-get="/admin/tab/{{ tk }}"
+      hx-target="#admin-tab-body"
+      hx-swap="innerHTML"
+      onclick="document.querySelectorAll('.tabs-bar .tab-btn').forEach(function(b){b.classList.remove('is-active')});this.classList.add('is-active');">{{ t(tlabel) }}</a>
+    {% endfor %}
+  </div>
+
+  <div id="admin-tab-body">
+    {% if tab == 'ringkasan' %}
+      {% include 'partials/admin_overview.html' %}
+    {% elif tab == 'laporan' %}
+      {% include 'partials/admin_report.html' %}
+    {% elif tab == 'pengguna' %}
+      {% include 'partials/admin_users.html' %}
+    {% elif tab == 'akun' %}
+      {% include 'partials/admin_accounts.html' %}
+    {% elif tab == 'soal' %}
+      {% include 'partials/admin_quiz.html' %}
+    {% elif tab == 'log' %}
+      {% include 'partials/admin_logs.html' %}
+    {% elif tab == 'data' %}
+      {% include 'partials/admin_data.html' %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

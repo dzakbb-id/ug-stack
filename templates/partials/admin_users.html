@@ -1,0 +1,121 @@
+<div class="stack">
+  <div class="card row-between">
+    <div class="stack-xs">
+      <strong style="font-size:16px">{{ t("Pendaftaran Mandiri Mahasiswa") }}</strong>
+      <span class="muted text-xs">{{ t("Status saat ini") }}: <strong>{{ t("Dibuka") if reg_open else t("Ditutup") }}</strong></span>
+    </div>
+    <form hx-post="/admin/settings/registration" hx-target="#admin-tab-body" hx-swap="innerHTML" style="margin:0">
+      <input type="hidden" name="reg_open" value="{{ 0 if reg_open else 1 }}">
+      <button type="submit" class="btn btn-secondary">{{ t("Tutup Pendaftaran") if reg_open else t("Buka Pendaftaran") }}</button>
+    </form>
+  </div>
+
+  <div class="card stack">
+    <div class="row-between">
+      <div class="stack-xs">
+        <strong style="font-size:17px">{{ t("Pengaturan SMTP Email (OTP 6 Digit)") }}</strong>
+        <span class="muted text-xs">{{ t("Mendukung SSL (port 465) maupun STARTTLS (port 587). Kosongkan App Password bila tidak ingin mengubahnya.") }}</span>
+      </div>
+      <span class="keycap">{{ t("Sumber") }}: {{ smtp_cfg.source or 'none' }}</span>
+    </div>
+
+    {% if smtp_test_msg %}
+    <div class="alert {% if smtp_test_ok %}alert-ok{% else %}alert-err{% endif %}">{{ t(smtp_test_msg) }}</div>
+    {% endif %}
+
+    <form hx-post="/admin/settings/smtp" hx-target="#admin-tab-body" hx-swap="innerHTML" class="grid grid-2">
+      <div class="field">
+        <label for="smtp-host" class="field-label">{{ t("Host SMTP") }}</label>
+        <input id="smtp-host" type="text" name="smtp_host" value="{{ smtp_cfg.smtp_host or 'smtp.gmail.com' }}" class="input mono">
+      </div>
+      <div class="field">
+        <label for="smtp-port" class="field-label">{{ t("Port SMTP (465 SSL / 587 STARTTLS)") }}</label>
+        <input id="smtp-port" type="text" name="smtp_port" value="{{ smtp_cfg.smtp_port or 465 }}" class="input mono">
+      </div>
+      <div class="field">
+        <label for="smtp-user" class="field-label">{{ t("Email Pengirim SMTP") }}</label>
+        <input id="smtp-user" type="email" name="smtp_user" value="{{ smtp_cfg.smtp_user or '' }}" class="input">
+      </div>
+      <div class="field">
+        <label for="smtp-pass" class="field-label">{{ t("App Password SMTP") }}</label>
+        <input id="smtp-pass" type="password" name="smtp_password" value="" class="input" placeholder="{{ t('Kosongkan jika sudah tersimpan') if smtp_cfg.has_password else t('Masukkan App Password SMTP') }}">
+      </div>
+      <div class="row-wrap span-all">
+        <button type="submit" class="btn btn-primary">{{ t("Simpan Pengaturan SMTP") }}</button>
+        <button type="button" class="btn btn-secondary" hx-post="/admin/settings/smtp-test" hx-target="#admin-tab-body" hx-swap="innerHTML">{{ t("Tes SMTP") }}</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card stack">
+    <div class="row-between">
+      <strong style="font-size:17px">{{ t("Daftar Pengguna") }} ({{ users_list|length }})</strong>
+      <form hx-post="/admin/users/clear-non-admin" hx-target="#admin-tab-body" hx-swap="innerHTML" style="margin:0">
+        <button type="submit" class="btn btn-danger btn-sm">{{ t("Hapus Semua Non-Admin") }}</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t("Username") }}</th>
+            <th>{{ t("Nama Lengkap") }}</th>
+            <th>{{ t("Email") }}</th>
+            <th>{{ t("Peran") }}</th>
+            <th>{{ t("Ubah Peran") }}</th>
+            <th>{{ t("Reset Password") }}</th>
+            <th>{{ t("Aksi") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users_list %}
+          <tr>
+            <td class="mono"><strong>{{ u.username }}</strong>{% if u.npm %}<div class="text-xs muted">NPM: {{ u.npm }}</div>{% endif %}</td>
+            <td>{{ u.full_name or '-' }}</td>
+            <td class="text-xs">{{ u.email or '-' }}</td>
+            <td><span class="keycap">{{ u.role }}</span></td>
+            <td>
+              {% if u.username != 'admin' %}
+              <form hx-post="/admin/users/role" hx-target="#admin-tab-body" hx-swap="innerHTML" class="row-wrap" style="margin:0">
+                <input type="hidden" name="target" value="{{ u.username }}">
+                <select name="role" class="select" style="width:auto;min-height:32px;padding:2px 8px;font-size:12px">
+                  {% for rk in roles_list %}
+                  {% if rk != 'admin' %}
+                  <option value="{{ rk }}" {% if u.role == rk %}selected{% endif %}>{{ rk }}</option>
+                  {% endif %}
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">{{ t("Simpan") }}</button>
+              </form>
+              {% else %}
+              <span class="muted text-xs">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.username != 'admin' %}
+              <form hx-post="/admin/users/reset" hx-target="#admin-tab-body" hx-swap="innerHTML" class="row-wrap" style="margin:0">
+                <input type="hidden" name="target" value="{{ u.username }}">
+                <input type="text" name="temp_password" value="Sementara123" class="input mono" style="width:128px;min-height:32px;padding:2px 8px;font-size:12px">
+                <button type="submit" class="btn btn-secondary btn-sm">{{ t("Reset") }}</button>
+              </form>
+              {% else %}
+              <span class="muted text-xs">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.username != 'admin' %}
+              <form hx-post="/admin/users/delete" hx-target="#admin-tab-body" hx-swap="innerHTML" style="margin:0">
+                <input type="hidden" name="target" value="{{ u.username }}">
+                <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--error)">{{ t("Hapus") }}</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% include 'partials/toast_oob.html' %}

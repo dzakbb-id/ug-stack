@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-wrap card stack">
+    <div class="stack-xs">
+      <span class="keycap">ADMIN ACCESS</span>
+      <h1 style="margin:0;font-size:24px">{{ t("Ruang Admin") }}</h1>
+      <p class="muted text-sm" style="margin:0">{{ t("Masukkan kode 16 karakter berputar 60 detik dari generator admin atau buka URL dengan ?key=KODE.") }}</p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-err">{{ t(error) }}</div>
+    {% endif %}
+
+    <form method="post" action="/ruang-admin" class="stack">
+      <div class="field">
+        <label for="admin-code-input" class="field-label">{{ t("Kode Admin 60 Detik") }}</label>
+        <input id="admin-code-input" type="password" name="code" class="input mono" autocomplete="off" required autofocus>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%">{{ t("Masuk Admin") }}</button>
+    </form>
+
+    <div style="text-align:center">
+      <a href="/" class="btn btn-ghost btn-sm">❮ {{ t("Kembali ke Beranda") }}</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container stack" style="max-width:760px">
+  <div class="row-between no-print">
+    <a href="/certificates" class="btn btn-secondary">❮ {{ t("Semua Sertifikat") }}</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">{{ t("Cetak / Simpan PDF") }}</button>
+  </div>
+
+  <div class="card stack" style="padding:32px;border-width:2px">
+    <div class="row-between">
+      <span class="keycap">UNIVERSITAS GUNADARMA · UG-STACK</span>
+      <span class="chip chip-ok">{{ t("TERVERIFIKASI") }}</span>
+    </div>
+    <h1 style="margin:0;font-size:28px">{{ t("Sertifikat Kompetensi") }} {{ cert.lang }}</h1>
+    <p class="muted" style="margin:0">{{ t("Diberikan kepada mahasiswa/peserta:") }}</p>
+    <div style="font-size:22px;font-weight:700">{{ user.full_name or user.username }}</div>
+    {% if user.npm %}<div class="mono text-sm muted">NPM: {{ user.npm }}</div>{% endif %}
+
+    <div class="grid grid-3">
+      <div class="card-alt stack-xs">
+        <span class="text-xs muted">{{ t("Bahasa") }}</span>
+        <strong>{{ cert.lang }}</strong>
+      </div>
+      <div class="card-alt stack-xs">
+        <span class="text-xs muted">{{ t("Skor Terbaik") }}</span>
+        <strong class="mono">{{ cert.score|int }}%</strong>
+      </div>
+      <div class="card-alt stack-xs">
+        <span class="text-xs muted">{{ t("Tanggal Lulus") }}</span>
+        <strong class="mono">{{ cert.date }}</strong>
+      </div>
+    </div>
+
+    <div class="row-between card-alt">
+      <div class="stack-xs">
+        <span class="text-xs muted">{{ t("Kode Verifikasi") }}</span>
+        <strong id="cert-code-val" class="mono" style="font-size:18px;letter-spacing:1px">{{ cert.id }}</strong>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm no-print" data-copy-target="cert-code-val">{{ t("Salin Kode") }}</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

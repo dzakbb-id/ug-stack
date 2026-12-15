@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import svg_icon %}
+{% block content %}
+<div class="container stack" id="quiz-workspace" data-duration="600">
+  <div class="quiz-topbar">
+    <div class="row-between">
+      <div class="row-wrap">
+        <a href="/exercises" class="btn btn-ghost btn-sm">❮ {{ t("Semua quiz") }}</a>
+        <img src="{{ logo_for(lang_obj.key) }}" alt="{{ lang_obj.name }}" width="22" height="22">
+        <strong style="font-size:16px">Quiz {{ lang_obj.name }}</strong>
+        <div class="row-wrap">
+          {% for lk, ll in level_meta %}
+          <a href="/quiz/{{ lang_obj.key }}?level={{ lk }}" class="tab-btn {% if lk == level_key %}is-active{% endif %}" style="min-height:28px;padding:3px 8px;font-size:12px">{{ ll }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="row-wrap">
+        <span class="keycap">{{ t("Terjawab") }}: <span data-answered-label>0 / {{ questions|length }}</span></span>
+        <span class="keycap">{{ t("Sisa waktu") }}: <span data-timer-label>10:00</span></span>
+        <button type="button" id="quiz-recovery-btn" class="btn btn-secondary btn-sm">+5m {{ t("Pemulihan") }}</button>
+        <a href="/tryit?lang={{ lang_obj.name|urlencode }}&code={{ sample_code|urlencode }}" class="btn btn-ghost btn-sm">{{ t("Coba Sendiri ❯") }}</a>
+      </div>
+    </div>
+
+    <div id="quiz-bonus-banner" class="alert" style="display:none;padding:8px 12px">
+      {{ t("Pemulihan gangguan: waktu tambahan +5 menit telah diaktifkan.") }}
+    </div>
+
+    <div class="progress-track">
+      <div id="quiz-timer-bar" class="progress-fill" style="width:100%"></div>
+    </div>
+  </div>
+
+  <div id="quiz-result-area"></div>
+
+  <div class="quiz-layout">
+    <form
+      id="quiz-form"
+      class="quiz-form stack"
+      hx-post="/quiz/{{ lang_obj.key }}/submit"
+      hx-target="#quiz-result-area"
+      hx-swap="innerHTML">
+      <input type="hidden" name="attempt_token" value="{{ attempt_token }}">
+      <input type="hidden" name="level_key" value="{{ level_key }}">
+
+      {% for q in questions %}
+      {% set qi = loop.index0 %}
+      <div class="card stack quiz-card {% if qi == 0 %}is-active{% endif %}" data-q-index="{{ qi }}">
+        <div class="row-between">
+          <div class="row-wrap">
+            <span class="keycap">{{ t("Soal") }} {{ qi + 1 }}</span>
+            <button
+              type="button"
+              class="chip"
+              data-q-status
+              data-q-idx="{{ qi }}"
+              data-pending-text="{{ t('Belum dijawab') }}"
+              data-done-text="{{ t('Sudah dijawab') }}"
+              style="cursor:pointer">{{ t("Belum dijawab") }}</button>
+          </div>
+          <span class="keycap">{{ t("Level") }}: {{ q.level or level_name }}</span>
+        </div>
+
+        <h2 style="margin:0;font-size:17px;font-weight:600;line-height:1.45">{{ qi + 1 }}. {{ t(q.q) }}</h2>
+
+        <div class="stack-sm">
+          {% for opt in q.options %}
+          <label class="q-option">
+            <input type="radio" name="q_{{ qi }}" value="{{ loop.index0 }}">
+            <span style="font-size:14px"><strong>{{ letters[loop.index0] }}.</strong> {{ t(opt) }}</span>
+          </label>
+          {% endfor %}
+        </div>
+
+        <div id="explain-slot-{{ qi }}"></div>
+      </div>
+      {% endfor %}
+
+      <div id="quiz-nav-bar" class="card row-between" style="padding:14px 16px">
+        <div class="row-wrap">
+          <button type="button" id="quiz-prev-btn" class="btn btn-secondary" disabled>❮ {{ t("Sebelumnya") }}</button>
+          <span id="quiz-pos-label" class="keycap">1 / {{ questions|length }}</span>
+          <button type="button" id="quiz-next-btn" class="btn btn-secondary">{{ t("Selanjutnya ❯") }}</button>
+        </div>
+        <button type="submit" id="quiz-submit-btn" class="btn btn-secondary">{{ t("Periksa jawaban") }}</button>
+      </div>
+    </form>
+
+    <aside id="quiz-hud" class="quiz-hud stack-sm">
+      <div class="row-between">
+        <span class="mono" style="font-weight:700;font-size:15px">{{ t("Sisa waktu") }}: <span data-timer-label>10:00</span></span>
+        <button type="button" id="quiz-hud-toggle" class="btn btn-ghost btn-sm" aria-label="{{ t('Perkecil panel timer') }}">≡</button>
+      </div>
+      <div class="hud-body stack-sm">
+        <div class="row-between text-xs muted">
+          <span class="keycap">{{ level_name }}</span>
+          <span class="mono"><span data-answered-label>0 / {{ questions|length }}</span></span>
+        </div>
+        <div class="hud-grid">
+          {% for q in questions %}
+          <button type="button" class="q-box {% if loop.index0 == 0 %}is-current{% endif %}" data-q-jump="{{ loop.index0 }}">{{ loop.index }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

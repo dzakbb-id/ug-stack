@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <div class="row-between">
+      <div class="row">
+        <div class="lang-logo-box"><img src="{{ logo_for(lang_obj.key) }}" alt="{{ lang_obj.name }}"></div>
+        <div class="stack-xs">
+          <h1>{{ t("Referensi") }} {{ lang_obj.name }}</h1>
+          <p>{{ t("Tabel sintaks ringkas dan pencarian dokumentasi resmi.") }}</p>
+        </div>
+      </div>
+      <a href="/lesson/{{ lang_obj.key }}/0" class="btn btn-secondary">{{ t("Buka Tutorial") }}</a>
+    </div>
+  </div>
+</div>
+
+<div class="container stack">
+  <div class="tabs-bar">
+    {% for l in langs %}
+    <a href="/references/{{ l.key }}" class="tab-btn {% if l.key == lang_obj.key %}is-active{% endif %}">{{ l.name }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="card stack-sm">
+    <label for="ref-filter-input" class="field-label">{{ t("Filter sintaks") }}</label>
+    <input
+      id="ref-filter-input"
+      type="text"
+      name="q"
+      value="{{ filter_q }}"
+      class="input"
+      placeholder="{{ t('Ketik kata kunci sintaks atau deskripsi...') }}"
+      hx-get="/partials/ref-filter/{{ lang_obj.key }}"
+      hx-trigger="keyup changed delay:200ms"
+      hx-target="#ref-table-wrap"
+      hx-swap="innerHTML">
+  </div>
+
+  <div id="ref-table-wrap">
+    {% include 'partials/ref_table.html' %}
+  </div>
+
+  <div id="ref-web-wrap" hx-get="/partials/ref-web/{{ lang_obj.key }}" hx-trigger="load" hx-swap="innerHTML">
+    <div class="card"><span class="muted text-sm">{{ t("Memuat data langsung...") }}</span></div>
+  </div>
+</div>
+{% endblock %}

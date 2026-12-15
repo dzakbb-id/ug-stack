@@ -1,0 +1,43 @@
+<div class="grid grid-2">
+  <div class="card stack">
+    <strong style="font-size:17px">{{ t("Cadangan & Pemulihan Data") }}</strong>
+    <form hx-post="/admin/backup/create" hx-target="#admin-tab-body" hx-swap="innerHTML" style="margin:0">
+      <button type="submit" class="btn btn-primary">{{ t("Buat Cadangan Sekarang") }}</button>
+    </form>
+
+    <div class="stack-xs">
+      {% if backups %}
+        {% for b in backups %}
+        <div class="card-alt row-between" style="padding:10px 12px">
+          <span class="mono text-xs">{{ b }}</span>
+          <form hx-post="/admin/backup/restore" hx-target="#admin-tab-body" hx-swap="innerHTML" style="margin:0">
+            <input type="hidden" name="name" value="{{ b }}">
+            <button type="submit" class="btn btn-secondary btn-sm">{{ t("Pulihkan") }}</button>
+          </form>
+        </div>
+        {% endfor %}
+      {% else %}
+        <span class="muted text-sm">{{ t("Belum ada cadangan tersimpan.") }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card stack">
+    <strong style="font-size:17px">{{ t("Ekspor & Impor Modul (CSV)") }}</strong>
+    <div>
+      <a href="/admin/csv/export" class="btn btn-secondary">{{ t("Ekspor CSV") }}</a>
+    </div>
+    <form hx-post="/admin/csv/import" hx-target="#admin-tab-body" hx-swap="innerHTML" enctype="multipart/form-data" class="stack-sm">
+      <div class="field">
+        <label for="mod-csv-file" class="field-label">{{ t("Unggah berkas CSV modul") }}</label>
+        <input id="mod-csv-file" type="file" name="csv_file" accept=".csv,text/csv" class="input" style="padding:8px">
+      </div>
+      <div class="field">
+        <label for="mod-csv-txt" class="field-label">{{ t("Atau tempel CSV modul") }}</label>
+        <textarea id="mod-csv-txt" name="csv_text" class="textarea" rows="4" placeholder="judul,bahasa,level,durasi,deskripsi"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t("Impor CSV") }}</button>
+    </form>
+  </div>
+</div>
+{% include 'partials/toast_oob.html' %}

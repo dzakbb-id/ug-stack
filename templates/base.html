@@ -1,0 +1,168 @@
+{% from 'partials/icons.html' import svg_icon %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" data-theme="{{ theme }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#18181B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>{{ t(title) if title else t("UG-Stack - Belajar Coding") }}</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <script>
+    (function(){
+      try {
+        var s = localStorage.getItem("ug_theme");
+        if (s === "dark" || s === "light") document.documentElement.setAttribute("data-theme", s);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar">
+      <div class="brand-wrap">
+        <a href="/" class="brand-link" aria-label="{{ t('Beranda UG-Stack') }}">
+          {{ svg_icon('terminal') }}
+          <span>UG-Stack</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+          {% for label, key, href in nav_items %}
+          <a href="{{ href }}" class="nav-link {% if active_nav == key %}is-active{% endif %}">{{ t(label) }}</a>
+          {% endfor %}
+        </nav>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="dropdown-wrap">
+          <button type="button" class="btn btn-ghost btn-sm mono" data-toggle="lang-menu" aria-expanded="false" aria-label="{{ t('Ganti bahasa') }}">
+            {{ svg_icon('globe', 'svg-icon svg-icon-sm') }}
+            <span>{{ lang|upper }}</span>
+          </button>
+          <div id="lang-menu" class="dropdown-menu" role="menu">
+            <a href="/prefs/lang/id" class="dropdown-item {% if lang == 'id' %}is-active{% endif %}">Bahasa Indonesia</a>
+            <a href="/prefs/lang/en" class="dropdown-item {% if lang == 'en' %}is-active{% endif %}">English</a>
+            <a href="/prefs/lang/ja" class="dropdown-item {% if lang == 'ja' %}is-active{% endif %}">日本語</a>
+          </div>
+        </div>
+
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="{{ t('Tema gelap') }}">
+          {% if theme == 'dark' %}{{ svg_icon('sun') }}{% else %}{{ svg_icon('moon') }}{% endif %}
+        </button>
+
+        <a href="/search" class="icon-btn" aria-label="{{ t('Cari') }}">
+          {{ svg_icon('search') }}
+        </a>
+
+        {% if user %}
+          <a href="{{ '/admin' if is_admin else '/dashboard' }}" class="btn btn-ghost btn-sm desktop-only">
+            {{ svg_icon('user', 'svg-icon svg-icon-sm') }}
+            <span>{{ user_label }}</span>
+          </a>
+          <form method="post" action="/logout" class="desktop-only" style="margin:0">
+            <button type="submit" class="icon-btn" title="{{ t('Keluar') }}" aria-label="{{ t('Keluar') }}">
+              {{ svg_icon('logout') }}
+            </button>
+          </form>
+        {% else %}
+          <a href="/login" class="btn btn-primary btn-sm desktop-only">{{ t("Masuk") }}</a>
+        {% endif %}
+
+        <button type="button" class="icon-btn mobile-menu-btn" data-toggle="mobile-drawer" aria-expanded="false" aria-label="Menu">
+          {{ svg_icon('menu') }}
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-drawer" class="mobile-drawer">
+      <div class="mobile-drawer-list">
+        {% for label, key, href in nav_items %}
+        <a href="{{ href }}" class="mobile-drawer-link {% if active_nav == key %}is-active{% endif %}">{{ t(label) }}</a>
+        {% endfor %}
+        {% if user %}
+          <a href="{{ '/admin' if is_admin else '/dashboard' }}" class="mobile-drawer-link">{{ t("Dasbor") }} ({{ user_label }})</a>
+          <form method="post" action="/logout" style="margin:4px 0 0">
+            <button type="submit" class="btn btn-secondary" style="width:100%">{{ t("Keluar") }}</button>
+          </form>
+        {% else %}
+          <a href="/login" class="btn btn-primary" style="margin-top:8px">{{ t("Masuk / Daftar") }}</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="subnav-bar" aria-label="Languages">
+      <div class="subnav-inner">
+        {% for l in langs %}
+        <a href="/lesson/{{ l.key }}/0" class="subnav-pill {% if active_lang == l.key %}is-active{% endif %}">{{ l.name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>Top Tutorials</h4>
+          <a href="/lesson/python/0">{{ t("Tutorial Python") }}</a>
+          <a href="/lesson/html/0">{{ t("Tutorial HTML") }}</a>
+          <a href="/lesson/css/0">{{ t("Tutorial CSS") }}</a>
+          <a href="/lesson/javascript/0">{{ t("Tutorial JavaScript") }}</a>
+          <a href="/lesson/sql/0">{{ t("Tutorial SQL") }}</a>
+        </div>
+        <div class="footer-col">
+          <h4>Top References</h4>
+          <a href="/references/python">{{ t("Referensi Python") }}</a>
+          <a href="/references/html">{{ t("Referensi HTML") }}</a>
+          <a href="/references/css">{{ t("Referensi CSS") }}</a>
+          <a href="/references/javascript">{{ t("Referensi JavaScript") }}</a>
+        </div>
+        <div class="footer-col">
+          <h4>Top Examples</h4>
+          <a href="/tryit?lang=Python">{{ t("Contoh Python") }}</a>
+          <a href="/tryit?lang=HTML">{{ t("Contoh HTML") }}</a>
+          <a href="/tryit?lang=CSS">{{ t("Contoh CSS") }}</a>
+          <a href="/tryit?lang=SQL">{{ t("Contoh SQL") }}</a>
+        </div>
+        <div class="footer-col">
+          <h4>Get Certified</h4>
+          <a href="/certificates">{{ t("Sertifikat") }}</a>
+          <a href="/exercises">{{ t("Latihan") }}</a>
+          <a href="/info/aplikasi">{{ t("Panduan APK Android") }}</a>
+          <a href="/info/tentang">{{ t("Tentang UG-Stack") }}</a>
+        </div>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--outline);margin:24px 0 16px">
+      <div class="row-between text-xs muted">
+        <span>© 2026 UG-Stack — Universitas Gunadarma</span>
+        <div class="row-wrap">
+          <a href="/info/komunitas">Komunitas</a>
+          <a href="/roadmap">{{ t("Alur Belajar") }}</a>
+          <a href="/chat">{{ t("Diskusi") }}</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  <div id="toast-root" class="toast-root" aria-live="polite">
+    {% if flash and flash.text %}
+    <div class="toast {% if flash.kind == 'ok' %}toast-ok{% elif flash.kind == 'err' %}toast-err{% endif %}" data-auto-dismiss="1">
+      <span>{{ t(flash.text) }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="this.parentElement.remove()" aria-label="Tutup">×</button>
+    </div>
+    {% endif %}
+  </div>
+</body>
+</html>

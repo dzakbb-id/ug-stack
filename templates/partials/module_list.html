@@ -1,0 +1,40 @@
+<div class="stack-sm">
+  {% if modules %}
+    {% for m in modules %}
+    {% set done = m.id in done_set %}
+    <div class="card row-between" style="padding:14px 16px">
+      <div class="stack-xs" style="flex:1 1 280px">
+        <div class="row-wrap">
+          <span class="keycap">{{ m.bahasa }}</span>
+          <span class="chip">{{ m.level }}</span>
+          <span class="keycap">{{ m.durasi }} {{ t("mnt") }}</span>
+          {% if done %}<span class="chip chip-ok">{{ t("Selesai") }}</span>{% endif %}
+        </div>
+        <strong style="font-size:15px">{{ t(m.judul) }}</strong>
+        {% if m.deskripsi %}<span class="muted text-xs">{{ t(m.deskripsi) }}</span>{% endif %}
+      </div>
+
+      <div class="row-wrap">
+        <form hx-post="/dashboard/modules/{{ m.id }}/toggle" hx-target="#module-list-wrap" hx-swap="innerHTML" style="margin:0">
+          <input type="hidden" name="q" value="{{ q }}">
+          <input type="hidden" name="bahasa" value="{{ bahasa }}">
+          <input type="hidden" name="sort_by" value="{{ sort_by }}">
+          <input type="hidden" name="desc" value="{{ 1 if desc else 0 }}">
+          <button type="submit" class="btn {% if done %}btn-green{% else %}btn-secondary{% endif %} btn-sm">
+            {% if done %}✓ {{ t("Selesai") }}{% else %}{{ t("Tandai Selesai") }}{% endif %}
+          </button>
+        </form>
+        {% if can_manage %}
+        <a href="/dashboard?edit={{ m.id }}#module-form-card" class="btn btn-ghost btn-sm">{{ t("Edit") }}</a>
+        <form hx-post="/dashboard/modules/{{ m.id }}/delete" hx-target="#module-list-wrap" hx-swap="innerHTML" style="margin:0">
+          <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--error)">{{ t("Hapus") }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="alert">{{ t("Tidak ada modul yang sesuai filter.") }}</div>
+  {% endif %}
+</div>
+{% include 'partials/toast_oob.html' %}

@@ -1,0 +1,40 @@
+<div class="stack">
+  <div class="grid grid-4">
+    <div class="card stack-xs">
+      <span class="text-xs muted">{{ t("Total Pengguna") }}</span>
+      <strong class="mono" style="font-size:28px">{{ (stats.users.mahasiswa or 0) + (stats.users.dosen or 0) + (stats.users.admin or 0) }}</strong>
+      <span class="text-xs muted">{{ stats.users.mahasiswa or 0 }} {{ t("Mahasiswa") }} · {{ stats.users.dosen or 0 }} {{ t("Dosen") }}</span>
+    </div>
+    <div class="card stack-xs">
+      <span class="text-xs muted">{{ t("Total Modul") }}</span>
+      <strong class="mono" style="font-size:28px">{{ stats.modules or 0 }}</strong>
+      <span class="text-xs muted">{{ stats.custom_questions or 0 }} {{ t("soal kustom") }}</span>
+    </div>
+    <div class="card stack-xs">
+      <span class="text-xs muted">{{ t("Percobaan Quiz") }}</span>
+      <strong class="mono" style="font-size:28px">{{ stats.quiz_attempts or 0 }}</strong>
+      <span class="text-xs muted">{{ stats.certificates or 0 }} {{ t("sertifikat terbit") }}</span>
+    </div>
+    <div class="card stack-xs">
+      <span class="text-xs muted">{{ t("Pendaftaran Kursus") }}</span>
+      <strong class="mono" style="font-size:28px">{{ stats.course_enrollments or 0 }}</strong>
+      <span class="text-xs muted">{{ t("Aktif belajar") }}</span>
+    </div>
+  </div>
+
+  <div class="card stack">
+    <div class="row-between">
+      <strong style="font-size:16px">{{ t("Ringkasan Aktivitas Platform") }}</strong>
+      <span class="keycap">2026</span>
+    </div>
+    <div class="trend-bars" aria-hidden="true">
+      <div class="trend-col"><div class="trend-bar" style="height:36px"></div><span class="text-xs mono muted">Jan</span></div>
+      <div class="trend-col"><div class="trend-bar" style="height:48px"></div><span class="text-xs mono muted">Mar</span></div>
+      <div class="trend-col"><div class="trend-bar" style="height:72px"></div><span class="text-xs mono muted">Mei</span></div>
+      <div class="trend-col"><div class="trend-bar" style="height:56px"></div><span class="text-xs mono muted">Jul</span></div>
+      <div class="trend-col"><div class="trend-bar" style="height:64px"></div><span class="text-xs mono muted">Sep</span></div>
+      <div class="trend-col"><div class="trend-bar is-peak" style="height:88px"></div><span class="text-xs mono muted">Nov</span></div>
+    </div>
+  </div>
+</div>
+{% include 'partials/toast_oob.html' %}

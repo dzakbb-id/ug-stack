@@ -1,0 +1,35 @@
+<div class="grid grid-2">
+  <div class="card stack-sm">
+    <div class="row-between">
+      <strong>MDN Web Docs</strong>
+      <span class="keycap">{{ mdn_src }}</span>
+    </div>
+    {% if mdn_items %}
+      {% for it in mdn_items %}
+      <div class="stack-xs" style="padding-top:6px;border-top:1px solid var(--outline)">
+        <a href="{{ it.url }}" target="_blank" rel="noopener noreferrer" style="font-size:14px;font-weight:600">{{ it.title }}</a>
+        {% if it.desc %}<span class="muted text-xs">{{ it.desc }}</span>{% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <span class="muted text-xs">{{ t("Tidak ada hasil.") }}</span>
+    {% endif %}
+  </div>
+
+  <div class="card stack-sm">
+    <div class="row-between">
+      <strong>Stack Overflow</strong>
+      <span class="keycap">{{ so_src }}</span>
+    </div>
+    {% if so_items %}
+      {% for it in so_items %}
+      <div class="stack-xs" style="padding-top:6px;border-top:1px solid var(--outline)">
+        <a href="{{ it.url }}" target="_blank" rel="noopener noreferrer" style="font-size:14px;font-weight:600">{{ it.title }}</a>
+        <span class="muted text-xs">{{ it.score }} votes · {{ it.answers }} answers</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <span class="muted text-xs">{{ t("Tidak ada hasil.") }}</span>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,32 @@
+{
+  "name": "UG-Stack — Platform Belajar Pemrograman",
+  "short_name": "UG-Stack",
+  "description": "Referensi 12 bahasa pemrograman, simulator kode, visualizer algoritma, dan evaluasi quiz bersertifikat Universitas Gunadarma.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09090B",
+  "theme_color": "#18181B",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

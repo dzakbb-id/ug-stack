@@ -1,0 +1,58 @@
+<div class="grid grid-2">
+  <div class="card stack">
+    <strong style="font-size:17px">{{ t("Buat Akun Baru (Mahasiswa / Dosen)") }}</strong>
+    {% if create_msg %}
+    <div class="alert {% if create_ok %}alert-ok{% else %}alert-err{% endif %} stack-xs">
+      <span>{{ t(create_msg) }}</span>
+      {% if created_pw %}
+      <div class="row-between">
+        <code class="mono" style="font-size:13px">{{ created_pw }}</code>
+        <button type="button" class="btn btn-secondary btn-sm" data-copy="{{ created_pw|e }}">{{ t("Salin") }}</button>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+    <form hx-post="/admin/users/create" hx-target="#admin-tab-body" hx-swap="innerHTML" class="stack-sm">
+      <div class="field">
+        <label for="acc-uname" class="field-label">{{ t("Username / NPM") }}</label>
+        <input id="acc-uname" type="text" name="username" class="input" required>
+      </div>
+      <div class="field">
+        <label for="acc-role" class="field-label">{{ t("Peran") }}</label>
+        <select id="acc-role" name="role" class="select">
+          <option value="mahasiswa">{{ t("Mahasiswa") }}</option>
+          <option value="dosen">{{ t("Dosen") }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="acc-email" class="field-label">{{ t("Email (opsional, untuk OTP)") }}</label>
+        <input id="acc-email" type="email" name="email" class="input">
+      </div>
+      <div class="field">
+        <label for="acc-pw" class="field-label">{{ t("Password sementara (kosong = acak)") }}</label>
+        <input id="acc-pw" type="text" name="temp_password" class="input mono">
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t("Buat Akun") }}</button>
+    </form>
+  </div>
+
+  <div class="card stack">
+    <strong style="font-size:17px">{{ t("Impor Akun Massal (CSV)") }}</strong>
+    <span class="muted text-xs">{{ t("Format CSV: username,role,password,email (tanpa header atau dengan header)") }}</span>
+    {% if csv_msg %}
+    <div class="alert {% if csv_ok %}alert-ok{% else %}alert-err{% endif %}">{{ t(csv_msg) }}</div>
+    {% endif %}
+    <form hx-post="/admin/users/import-csv" hx-target="#admin-tab-body" hx-swap="innerHTML" enctype="multipart/form-data" class="stack-sm">
+      <div class="field">
+        <label for="acc-csv-file" class="field-label">{{ t("Unggah berkas CSV") }}</label>
+        <input id="acc-csv-file" type="file" name="csv_file" accept=".csv,text/csv" class="input" style="padding:8px">
+      </div>
+      <div class="field">
+        <label for="acc-csv-text" class="field-label">{{ t("Atau tempel isi CSV") }}</label>
+        <textarea id="acc-csv-text" name="csv_text" class="textarea" rows="5" placeholder="budi01,mahasiswa,Rahasia123,budi@kampus.ac.id"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t("Impor Akun") }}</button>
+    </form>
+  </div>
+</div>
+{% include 'partials/toast_oob.html' %}

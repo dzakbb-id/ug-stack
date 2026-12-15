@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import svg_icon %}
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>{{ t("Latihan dan Quiz") }}</h1>
+    <p>{{ t("Pilih level kesulitan lalu kerjakan 20 soal evaluasi dalam waktu 10 menit (nilai lulus minimal 70%).") }}</p>
+  </div>
+</div>
+
+<div class="container stack">
+  <div class="card row-between">
+    <div class="stack-xs">
+      <strong style="font-size:15px">{{ t("Pilih Level Quiz") }}</strong>
+      <span class="muted text-xs">{{ t("Semua level terdiri dari 20 soal dengan timer 10 menit.") }}</span>
+    </div>
+    <div class="row-wrap">
+      {% for lkey, llabel in level_meta %}
+      <a href="/exercises?level={{ lkey }}" class="tab-btn {% if lkey == active_level %}is-active{% endif %}">{{ llabel }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    {% for item in cards %}
+    {% set l = item.lang %}
+    {% set rec = item.rec %}
+    <div class="card stack">
+      <div class="row-between">
+        <div class="row">
+          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>
+          <div class="stack-xs">
+            <strong style="font-size:16px">Quiz {{ l.name }}</strong>
+            <span class="muted text-xs">{{ item.pool_count }} {{ t("bank soal") }}</span>
+          </div>
+        </div>
+        {% if rec and rec.passed_at %}
+        <span class="chip chip-ok">{{ t("Lulus") }} · {{ rec.best|int }}%</span>
+        {% elif rec %}
+        <span class="chip chip-warn">{{ t("Terbaik") }}: {{ rec.best|int }}%</span>
+        {% else %}
+        <span class="keycap">20 SOAL</span>
+        {% endif %}
+      </div>
+      <p class="muted text-sm" style="margin:0">{{ t(l.tagline) }}</p>
+      <div class="row-wrap">
+        <a href="/quiz/{{ l.key }}?level={{ active_level }}" class="btn btn-primary">{{ t("Mulai quiz ❯") }}</a>
+        <a href="/tryit?lang={{ l.name|urlencode }}" class="btn btn-ghost btn-sm">{{ svg_icon('code', 'svg-icon svg-icon-sm') }}<span>{{ t("Simulator") }}</span></a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

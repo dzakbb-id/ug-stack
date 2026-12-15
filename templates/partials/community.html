@@ -1,0 +1,43 @@
+<div class="grid grid-2">
+  <div class="card stack-sm">
+    <div class="row-between">
+      <strong style="font-size:16px">{{ t("Artikel Terpopuler Pekan Ini") }}</strong>
+      <span class="keycap">{{ art_src }}</span>
+    </div>
+    {% if articles %}
+      {% for a in articles %}
+      <div class="stack-xs" style="padding-top:8px;border-top:1px solid var(--outline)">
+        <a href="{{ a.url }}" target="_blank" rel="noopener noreferrer" style="font-weight:600;font-size:14px">{{ a.title }}</a>
+        {% if a.desc %}<span class="muted text-xs">{{ a.desc }}</span>{% endif %}
+        <span class="muted text-xs">{{ a.author }} · {{ a.reactions }} {{ t("reaksi") }} · {{ a.minutes }} {{ t("mnt baca") }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted text-sm">{{ t("Tidak dapat menjangkau sumber ini saat offline.") }}</p>
+    {% endif %}
+    <div class="text-xs muted" style="padding-top:6px">
+      <a href="https://dev.to" target="_blank" rel="noopener noreferrer">DEV Community</a>
+    </div>
+  </div>
+
+  <div class="card stack-sm">
+    <div class="row-between">
+      <strong style="font-size:16px">{{ t("Repositori Paling Berbintang") }}</strong>
+      <span class="keycap">{{ repo_src }}</span>
+    </div>
+    {% if repos %}
+      {% for r in repos %}
+      <div class="stack-xs" style="padding-top:8px;border-top:1px solid var(--outline)">
+        <a href="{{ r.url }}" target="_blank" rel="noopener noreferrer" style="font-weight:600;font-size:14px">{{ r.name }}</a>
+        {% if r.desc %}<span class="muted text-xs">{{ r.desc }}</span>{% endif %}
+        <span class="muted text-xs tabular">{{ "{:,}".format(r.stars) }} {{ t("bintang") }}{% if r.lang %} · {{ r.lang }}{% endif %}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted text-sm">{{ t("Tidak dapat menjangkau sumber ini saat offline.") }}</p>
+    {% endif %}
+    <div class="text-xs muted" style="padding-top:6px">
+      <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </div>
+</div>

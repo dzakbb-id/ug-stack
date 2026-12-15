@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import svg_icon %}
+{% block content %}
+<div class="page-banner">
+  <div class="container row-between">
+    <div class="row">
+      {% if avatar_url %}
+      <img src="{{ avatar_url }}" alt="{{ user_label }}" width="48" height="48" style="border-radius:10px;border:1px solid var(--outline);object-fit:cover">
+      {% else %}
+      <div class="lang-logo-box" style="width:48px;height:48px">{{ svg_icon('user') }}</div>
+      {% endif %}
+      <div class="stack-xs">
+        <h1>{{ t("Dasbor") }} — {{ user_label }}</h1>
+        <p>
+          <span class="keycap">{{ user.role }}</span>
+          {% if user.npm %}<span class="keycap">NPM {{ user.npm }}</span>{% endif %}
+          {% if user.email %}<span class="muted text-xs">{{ user.email }}</span>{% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="row-wrap">
+      {% if can_manage %}
+      <a href="{{ '/admin' if is_admin else '/admin?tab=laporan' }}" class="btn btn-primary">
+        {{ t("Panel Admin") if is_admin else t("Laporan Mahasiswa") }}
+      </a>
+      {% endif %}
+      <a href="/change-password" class="btn btn-secondary">{{ t("Ganti Password") }}</a>
+    </div>
+  </div>
+</div>
+
+<div class="container stack">
+  <div class="grid grid-4">
+    <div class="card stack-xs">
+      <span class="text-xs muted">{{ t("Progres Modul") }}</span>
+      <strong class="mono" style="font-size:28px">{{ summary.percent|int }}%</strong>
+      <div class="progress-track"><div class="progress-fill progress-fill-green" style="width:{{ summary.percent|int }}%"></div></div>
+      <span class="text-xs muted">{{ summary.done }} / {{ summary.total }} {{ t("modul selesai") }}</span>
+    </div>
+
+    <div class="card stack-xs">
+      <span class="text-xs muted">{{ t("Sertifikat Lulus") }}</span>
+      <strong class="mono" style="font-size:28px">{{ summary.passed }}</strong>
+      <span class="text-xs muted">{{ t("Dari") }} {{ summary.attempted }} {{ t("quiz dicoba") }}</span>
+    </div>
+
+    <div class="card stack-xs">
+      <span class="text-xs muted">{{ t("Rata-rata Skor") }}</span>
+      <strong class="mono" style="font-size:28px">{{ "%.0f"|format(summary.avg_score) }}%</strong>
+      <span class="text-xs muted">{{ t("Paket") }}: {{ info.plan or "Gratis" }}</span>
+    </div>
+
+    <div class="card stack-xs">
+      <span class="text-xs muted">{{ t("Langkah Berikutnya") }}</span>
+      {% if summary.next_module %}
+      <strong style="font-size:15px">{{ t(summary.next_module.judul) }}</strong>
+      <span class="keycap">{{ summary.next_module.bahasa }} · {{ summary.next_module.level }}</span>
+      {% elif summary.weakest_lang %}
+      <strong style="font-size:15px">Quiz {{ by_key[summary.weakest_lang].name }}</strong>
+      <a href="/quiz/{{ summary.weakest_lang }}" class="text-xs">{{ t("Coba tingkatkan skor ❯") }}</a>
+      {% else %}
+      <strong style="font-size:15px">{{ t("Semua modul selesai") }}</strong>
+      <a href="/exercises" class="text-xs">{{ t("Lanjut ke Quiz ❯") }}</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if can_manage %}
+  <div class="card stack" id="module-form-card">
+    <div class="row-between">
+      <strong style="font-size:17px">
+        {% if edit_module %}{{ t("Edit Modul") }} #{{ edit_module.id }}{% else %}{{ t("Tambah Modul Baru") }}{% endif %}
+      </strong>
+      {% if edit_module %}
+      <a href="/dashboard" class="btn btn-ghost btn-sm">{{ t("Batal Edit") }}</a>
+      {% endif %}
+    </div>
+    <form
+      {% if edit_module %}
+        action="/dashboard/modules/{{ edit_module.id }}/edit"
+        hx-post="/dashboard/modules/{{ edit_module.id }}/edit"
+      {% else %}
+        action="/dashboard/modules/add"
+        hx-post="/dashboard/modules/add"
+        hx-on::after-request="if(event.detail.successful) this.reset()"
+      {% endif %}
+      hx-target="#module-list-wrap"
+      hx-swap="innerHTML"
+      class="grid grid-4"
+      style="align-items:end">
+      <div class="field" style="grid-column:span 2">
+        <label for="mod-judul" class="field-label">{{ t("Judul Modul") }}</label>
+        <input id="mod-judul" type="text" name="judul" value="{{ edit_module.judul if edit_module else '' }}" class="input" required>
+      </div>
+      <div class="field">
+        <label for="mod-bahasa" class="field-label">{{ t("Bahasa") }}</label>
+        <select id="mod-bahasa" name="bahasa" class="select">
+          {% for b in bahasa_list %}
+          <option value="{{ b }}" {% if edit_module and edit_module.bahasa == b %}selected{% endif %}>{{ b }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="mod-level" class="field-label">{{ t("Level") }}</label>
+        <select id="mod-level" name="level" class="select">
+          {% for lv in level_list %}
+          <option value="{{ lv }}" {% if edit_module and edit_module.level == lv %}selected{% endif %}>{{ lv }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="mod-durasi" class="field-label">{{ t("Durasi (menit)") }}</label>
+        <input id="mod-durasi" type="number" name="durasi" min="5" max="600" value="{{ edit_module.durasi if edit_module else 45 }}" class="input mono" required>
+      </div>
+      <div class="field" style="grid-column:span 2">
+        <label for="mod-desc" class="field-label">{{ t("Deskripsi") }}</label>
+        <input id="mod-desc" type="text" name="deskripsi" value="{{ edit_module.deskripsi if edit_module else '' }}" class="input">
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary" style="width:100%">{{ t("Simpan Perubahan") if edit_module else t("Tambah Modul") }}</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="card stack">
+    <div class="row-between">
+      <strong style="font-size:18px">{{ t("Daftar Modul Pembelajaran") }}</strong>
+      <span class="keycap">{{ all_modules_count }} {{ t("modul") }}</span>
+    </div>
+
+    <form
+      hx-get="/dashboard/modules"
+      hx-target="#module-list-wrap"
+      hx-swap="innerHTML"
+      hx-trigger="change, keyup delay:250ms from:#mod-q"
+      class="grid grid-4"
+      style="align-items:end">
+      <div class="field">
+        <label for="mod-q" class="field-label">{{ t("Cari modul") }}</label>
+        <input id="mod-q" type="text" name="q" value="{{ q }}" class="input" placeholder="{{ t('Cari modul...') }}">
+      </div>
+      <div class="field">
+        <label for="mod-filter-lang" class="field-label">{{ t("Filter Bahasa") }}</label>
+        <select id="mod-filter-lang" name="bahasa" class="select">
+          {% for b in bahasa_options %}
+          <option value="{{ b }}" {% if b == bahasa %}selected{% endif %}>{{ t(b) if b == 'Semua' else b }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="mod-sort" class="field-label">{{ t("Urutkan") }}</label>
+        <select id="mod-sort" name="sort_by" class="select">
+          <option value="judul" {% if sort_by == 'judul' %}selected{% endif %}>{{ t("Judul") }}</option>
+          <option value="durasi" {% if sort_by == 'durasi' %}selected{% endif %}>{{ t("Durasi") }}</option>
+          <option value="bahasa" {% if sort_by == 'bahasa' %}selected{% endif %}>{{ t("Bahasa") }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mod-desc-sel" class="field-label">{{ t("Arah") }}</label>
+        <select id="mod-desc-sel" name="desc" class="select">
+          <option value="0" {% if not desc %}selected{% endif %}>A → Z / {{ t("Naik") }}</option>
+          <option value="1" {% if desc %}selected{% endif %}>Z → A / {{ t("Turun") }}</option>
+        </select>
+      </div>
+    </form>
+
+    <div id="module-list-wrap">
+      {% include 'partials/module_list.html' %}
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card stack">
+      <strong style="font-size:17px">{{ t("Ubah Profil Akun") }}</strong>
+      <p class="muted text-xs" style="margin:0">{{ t("Atur username tampilan dan tautkan email aktif untuk pemulihan password via OTP 6 digit.") }}</p>
+      <form method="post" action="/dashboard/profile" class="stack-sm">
+        <div class="field">
+          <label for="prof-uname" class="field-label">{{ t("Username (4-20 huruf/angka/_)") }}</label>
+          <input id="prof-uname" type="text" name="new_username" value="{{ user.username }}" class="input" required>
+        </div>
+        {% if user.role == 'mahasiswa' or user.full_name %}
+        <div class="field">
+          <label for="prof-fname" class="field-label">{{ t("Nama Lengkap Mahasiswa (wajib)") }}</label>
+          <input id="prof-fname" type="text" name="new_full_name" value="{{ user.full_name or '' }}" class="input">
+        </div>
+        {% endif %}
+        <div class="field">
+          <label for="prof-email" class="field-label">{{ t("Alamat email (untuk OTP lupa password)") }}</label>
+          <input id="prof-email" type="email" name="new_email" value="{{ user.email or '' }}" class="input" placeholder="nama@student.gunadarma.ac.id">
+        </div>
+        <div><button type="submit" class="btn btn-primary">{{ t("Simpan Profil") }}</button></div>
+      </form>
+    </div>
+
+    <div class="card stack">
+      <strong style="font-size:17px">{{ t("Foto Profil") }}</strong>
+      <form method="post" action="/dashboard/avatar" enctype="multipart/form-data" class="stack-sm">
+        <div class="field">
+          <label for="av-file" class="field-label">{{ t("Unggah gambar (PNG/JPG/WEBP, maks 512KB)") }}</label>
+          <input id="av-file" type="file" name="avatar_file" accept="image/*" class="input" style="padding:8px">
+        </div>
+        <div class="field">
+          <label for="av-url" class="field-label">{{ t("Atau URL gambar") }}</label>
+          <input id="av-url" type="url" name="avatar_url" value="{{ avatar_url if avatar_url and avatar_url.startswith('http') else '' }}" class="input" placeholder="https://...">
+        </div>
+        <div class="row-wrap">
+          <button type="submit" class="btn btn-primary btn-sm">{{ t("Simpan Foto") }}</button>
+          <button type="submit" name="clear" value="1" class="btn btn-ghost btn-sm">{{ t("Hapus Foto") }}</button>
+        </div>
+      </form>
+      <div class="row-wrap">
+        {% for key, lbl, uri in quick_avatars %}
+        <form method="post" action="/dashboard/avatar" style="margin:0">
+          <input type="hidden" name="preset" value="{{ key }}">
+          <button type="submit" class="btn btn-secondary btn-sm" title="{{ lbl }}">
+            <img src="{{ uri }}" alt="{{ lbl }}" width="18" height="18" style="border-radius:4px">
+            <span>{{ lbl }}</span>
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

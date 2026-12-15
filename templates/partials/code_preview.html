@@ -1,0 +1,31 @@
+{% from 'partials/icons.html' import svg_icon %}
+<div class="stack">
+  <div class="row-wrap">
+    {% for tab in home_tabs %}
+    <button type="button"
+      class="tab-btn {% if tab == active_tab %}is-active{% endif %}"
+      hx-get="/partials/code-preview?tab={{ tab|urlencode }}"
+      hx-target="#code-preview-box"
+      hx-swap="innerHTML">{{ tab }}</button>
+    {% endfor %}
+  </div>
+  <div class="card stack">
+    <div class="row-between">
+      <div class="row">
+        {{ svg_icon('terminal') }}
+        <strong style="font-size:15px">{{ t("Contoh Kode") }}</strong>
+      </div>
+      <span class="keycap">{{ active_tab }}</span>
+    </div>
+    <div class="code-block">
+      <div class="code-block-head">
+        <span>{{ active_tab }}</span>
+        <button type="button" class="copy-btn" data-copy="{{ sample_code|e }}">{{ t("Salin kode") }}</button>
+      </div>
+      <pre><code>{{ sample_code }}</code></pre>
+    </div>
+    <div>
+      <a href="/tryit?lang={{ active_tab|urlencode }}&code={{ (encoded_code or '') }}" class="btn btn-primary">{{ t("Coba Sendiri ❯") }}</a>
+    </div>
+  </div>
+</div>

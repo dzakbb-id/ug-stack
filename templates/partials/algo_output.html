@@ -1,0 +1,10 @@
+<div class="stack-sm">
+  {% if algo_summary %}
+  <div class="alert alert-ok"><strong>{{ algo_summary }}</strong></div>
+  {% endif %}
+  <div class="code-block">
+    <div class="code-block-head"><span>TRACE</span></div>
+    <pre><code>{% for step in algo_steps %}{{ step }}
+{% endfor %}</code></pre>
+  </div>
+</div>

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import svg_icon %}
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>{{ t("Sertifikat Kelulusan") }}</h1>
+    <p>{{ t("Sertifikat diberikan otomatis saat skor quiz mencapai minimal") }} {{ pass_percent }}%.</p>
+  </div>
+</div>
+
+<div class="container stack">
+  <div class="card stack-sm">
+    <strong style="font-size:16px">{{ t("Verifikasi Kode Sertifikat") }}</strong>
+    <form hx-post="/certificates/verify" hx-target="#cert-verify-result" hx-swap="innerHTML" class="input-group">
+      <input type="text" name="code" class="input mono" placeholder="{{ t('Masukkan kode verifikasi 10 karakter...') }}" maxlength="20">
+      <button type="submit" class="btn btn-primary">{{ t("Verifikasi") }}</button>
+    </form>
+    <div id="cert-verify-result"></div>
+  </div>
+
+  {% if not user %}
+  <div class="card row-between">
+    <span class="text-sm">{{ t("Login terlebih dahulu untuk melihat daftar sertifikat akun Anda.") }}</span>
+    <a href="/login" class="btn btn-primary">{{ t("Masuk") }}</a>
+  </div>
+  {% endif %}
+
+  <div class="grid grid-3">
+    {% for l in langs %}
+    {% set c = certs.get(l.key) %}
+    <div class="card stack-sm">
+      <div class="row-between">
+        <div class="row">
+          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>
+          <strong>{{ l.name }}</strong>
+        </div>
+        {% if c %}
+        <span class="chip chip-ok">{{ t("Lulus") }} · {{ c.score|int }}%</span>
+        {% else %}
+        <span class="keycap">-</span>
+        {% endif %}
+      </div>
+      {% if c %}
+      <span class="muted text-xs mono">{{ c.id }} · {{ c.date }}</span>
+      <div><a href="/certificate/{{ l.key }}" class="btn btn-primary btn-sm">{{ t("Buka Sertifikat") }}</a></div>
+      {% else %}
+      <div><a href="/quiz/{{ l.key }}" class="btn btn-secondary btn-sm">{{ t("Ikut Quiz ❯") }}</a></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

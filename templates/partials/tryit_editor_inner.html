@@ -1,0 +1,30 @@
+<div class="row-between">
+  <strong style="font-size:18px">{{ t("Sandbox Editor Kode") }}</strong>
+  <div class="row-wrap">
+    <label for="tryit-lang" class="text-xs muted">{{ t("Bahasa") }}</label>
+    <select
+      id="tryit-lang"
+      name="lang"
+      class="select"
+      style="width:auto;min-height:36px;padding:4px 10px"
+      hx-get="/tryit/sample"
+      hx-target="#tryit-editor-card"
+      hx-swap="innerHTML">
+      {% for l in sample_langs %}
+      <option value="{{ l }}" {% if l == chosen_lang %}selected{% endif %}>{{ l }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>
+
+<form hx-post="/tryit/run" hx-target="#tryit-output-box" hx-swap="innerHTML" class="stack">
+  <input type="hidden" name="lang" value="{{ chosen_lang }}">
+  <textarea name="code" class="textarea" rows="10" aria-label="{{ t('Editor kode') }}">{{ code }}</textarea>
+  <div class="row-wrap">
+    <button type="submit" class="btn btn-primary">{{ t("Jalankan ❯") }}</button>
+  </div>
+</form>
+
+<div id="tryit-output-box">
+  {% include 'partials/tryit_output.html' %}
+</div>

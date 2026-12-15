@@ -80,12 +80,13 @@ class TestSesi(Base):
 
 class TestVercel(Base):
     def test_T73_main_py_mengekspor_app_tingkat_atas(self):
-        """Vercel butuh variabel tingkat atas `app = FastAPI(...)` di main.py."""
+        """Vercel butuh variabel tingkat atas `app = FastAPI(...)` di main.py tanpa ketergantungan Flet."""
         from fastapi import FastAPI
         import main
 
         with open(os.path.join(ROOT, "main.py"), encoding="utf-8") as f:
-            tree = ast.parse(f.read())
+            src = f.read()
+        tree = ast.parse(src)
         app_assigns = [
             n for n in tree.body
             if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "app" for t in n.targets)
@@ -94,17 +95,15 @@ class TestVercel(Base):
         self.assertIsInstance(app_assigns[0].value, ast.Call)
         self.assertIsInstance(app_assigns[0].value.func, ast.Name)
         self.assertEqual(app_assigns[0].value.func.id, "FastAPI")
-        funcs = [n.name for n in tree.body if isinstance(n, ast.FunctionDef)]
-        self.assertIn("_make_asgi_app", funcs)
-        self.assertIn("main", funcs)
-        self.assertLess(funcs.index("main"), funcs.index("_make_asgi_app"))        # app dibuat setelah main didefinisikan
         self.assertIsInstance(main.app, FastAPI)
+        self.assertNotIn("import flet", src)
 
     def test_T74_berkas_penyiapan_vercel(self):
         with open(os.path.join(ROOT, "requirements.txt"), encoding="utf-8") as f:
             req = f.read().lower()
-        for pkg in ("flet==0.23.1", "fastapi", "uvicorn", "pg8000"):
+        for pkg in ("fastapi", "uvicorn", "jinja2", "python-multipart", "pg8000"):
             self.assertIn(pkg, req)
+        self.assertNotIn("flet", req)
         with open(os.path.join(ROOT, ".python-version"), encoding="utf-8") as f:
             self.assertRegex(f.read().strip(), r"^3\.(11|12|13)$")
         self.assertFalse(os.path.exists(os.path.join(ROOT, "vercel.json")))        # tidak ada konfigurasi lama yang salah

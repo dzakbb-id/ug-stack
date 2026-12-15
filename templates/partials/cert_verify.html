@@ -1,0 +1,10 @@
+{% if err %}
+<div class="alert alert-err">{{ t(err) }}</div>
+{% elif found %}
+<div class="alert alert-ok stack-xs">
+  <strong>{{ t("Sertifikat Valid") }}</strong>
+  <span class="text-xs">{{ found.username }} · {{ found.lang }} · {{ found.score|int }}% · {{ found.date }} (<span class="mono">{{ found.id }}</span>)</span>
+</div>
+{% else %}
+<div class="alert alert-err">{{ t("Kode sertifikat tidak ditemukan.") }}</div>
+{% endif %}

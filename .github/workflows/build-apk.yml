@@ -1,38 +1,68 @@
-# Membangun APK di server GitHub (tanpa perlu memasang Flutter/Android SDK di komputer sendiri).
-# Cara pakai: tab Actions -> "Build APK" -> Run workflow -> unduh artefak "ug-stack-apk".
+# Membangun Android APK (Trusted Web Activity / TWA) dari aplikasi PWA UG-Stack via Bubblewrap CLI.
+# Cara pakai: tab Actions -> "Build APK" -> Run workflow -> isi URL HTTPS aplikasi -> unduh artefak "ug-stack-apk".
 name: Build APK
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "URL HTTPS aplikasi UG-Stack (contoh: https://ug-stack-topaz.vercel.app)"
+        required: true
+        default: "https://ug-stack-topaz.vercel.app"
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.11"
+          node-version: "20"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      # Flet 0.23.x memakai Flutter 3.22 (Android SDK sudah tersedia di runner ubuntu-latest)
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.22.2"
-      # APK hanya butuh flet; requirements.txt di repo juga berisi paket server (fastapi, pg8000) untuk Vercel/Render.
-      - name: Requirements khusus APK
-        run: printf 'flet==0.23.1\n' > requirements.txt
-      - run: pip install -r requirements.txt
-      # Opsional: kunci admin untuk APK dari GitHub Secret UG_ADMIN_KEY (Settings -> Secrets and variables -> Actions).
-      # Perhatian: kunci yang ikut dikemas ke APK dapat diekstrak orang yang memiliki APK. Untuk admin sungguhan, pakai server web.
-      - name: Tulis kunci admin
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+      - name: Siapkan twa-manifest.json & keystore sementara
         env:
-          UG_ADMIN_KEY: ${{ secrets.UG_ADMIN_KEY }}
+          APP_URL: ${{ inputs.app_url }}
         run: |
-          if [ -n "$UG_ADMIN_KEY" ]; then printf '%s\n' "$UG_ADMIN_KEY" > admin_key.txt; fi
-      - run: flet build apk --project ugstack --product "UGStack" --org id.ac.gunadarma
+          mkdir -p twa-build
+          cd twa-build
+          keytool -genkeypair -v -keystore android.keystore -alias ugstack \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass ugstack123 -keypass ugstack123 \
+            -dname "CN=UG-Stack, OU=TI, O=Universitas Gunadarma, L=Depok, C=ID"
+          HOST=$(node -e "console.log(new URL(process.env.APP_URL).host)")
+          cat > twa-manifest.json <<EOF
+          {
+            "packageId": "id.ac.gunadarma.ugstack",
+            "host": "${HOST}",
+            "name": "UG-Stack",
+            "launcherName": "UG-Stack",
+            "display": "standalone",
+            "themeColor": "#18181B",
+            "navigationColor": "#09090B",
+            "backgroundColor": "#09090B",
+            "startUrl": "/",
+            "iconUrl": "${APP_URL%/}/static/icons/icon-512.png",
+            "maskableIconUrl": "${APP_URL%/}/static/icons/icon-512.png",
+            "splashScreenFadeOutDuration": 250,
+            "signingKey": { "path": "./android.keystore", "alias": "ugstack" },
+            "appVersionName": "8.1.0",
+            "appVersionCode": 810,
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "${APP_URL%/}/manifest.json"
+          }
+          EOF
+      - name: Build Android APK
+        working-directory: twa-build
+        run: |
+          yes "" | bubblewrap update --manifest=twa-manifest.json || true
+          echo -e "ugstack123\nugstack123" | bubblewrap build
       - uses: actions/upload-artifact@v4
         with:
           name: ug-stack-apk
-          path: build/apk/*.apk
+          path: twa-build/*.apk

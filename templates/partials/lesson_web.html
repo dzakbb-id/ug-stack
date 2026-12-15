@@ -1,0 +1,74 @@
+<div class="stack">
+  {% if about_pair %}
+  <div class="card stack-sm">
+    <div class="row-between">
+      <strong style="font-size:16px">{{ t("Ringkasan") }} {{ lang_obj.name }}</strong>
+      <span class="keycap">LOCAL</span>
+    </div>
+    <p class="muted text-sm" style="margin:0">{{ t(about_pair[0]) }}</p>
+  </div>
+  {% endif %}
+
+  {% if wiki and wiki.summary %}
+  <div class="card stack-sm">
+    <div class="row-between">
+      <strong style="font-size:16px">Wikipedia — {{ wiki.title or lang_obj.name }}</strong>
+      <span class="keycap">{{ wiki_src }}</span>
+    </div>
+    <p class="muted text-sm" style="margin:0">{{ wiki.summary }}</p>
+    {% if wiki.url %}
+    <div><a href="{{ wiki.url }}" target="_blank" rel="noopener noreferrer" class="text-xs">Wikipedia</a></div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="grid grid-2">
+    <div class="card stack-sm">
+      <div class="row-between">
+        <strong>MDN Web Docs</strong>
+        <span class="keycap">{{ mdn_src }}</span>
+      </div>
+      {% if mdn_items %}
+        {% for it in mdn_items %}
+        <div class="stack-xs" style="padding-top:6px;border-top:1px solid var(--outline)">
+          <a href="{{ it.url }}" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600">{{ it.title }}</a>
+          {% if it.desc %}<span class="muted text-xs">{{ it.desc }}</span>{% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <span class="muted text-xs">{{ t("Tidak dapat menjangkau sumber ini saat offline.") }}</span>
+      {% endif %}
+    </div>
+
+    <div class="card stack-sm">
+      <div class="row-between">
+        <strong>Stack Overflow</strong>
+        <span class="keycap">{{ so_src }}</span>
+      </div>
+      {% if so_items %}
+        {% for it in so_items %}
+        <div class="stack-xs" style="padding-top:6px;border-top:1px solid var(--outline)">
+          <a href="{{ it.url }}" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600">{{ it.title }}</a>
+          <span class="muted text-xs">{{ it.score }} votes · {{ it.answers }} answers</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <span class="muted text-xs">{{ t("Tidak dapat menjangkau sumber ini saat offline.") }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if res_rows %}
+  <div class="card stack-sm">
+    <strong style="font-size:15px">{{ t("Sumber Belajar Tepercaya") }}</strong>
+    <div class="stack-xs">
+      {% for name, url, id_desc, _ in res_rows %}
+      <div class="row-between" style="padding-top:6px;border-top:1px solid var(--outline)">
+        <a href="{{ url }}" target="_blank" rel="noopener noreferrer" style="font-weight:600;font-size:13px">{{ name }}</a>
+        <span class="muted text-xs">{{ t(id_desc) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>

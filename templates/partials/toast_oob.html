@@ -1,0 +1,8 @@
+{% if flash and flash.text %}
+<div id="toast-root" hx-swap-oob="beforeend">
+  <div class="toast {% if flash.kind == 'ok' %}toast-ok{% elif flash.kind == 'err' %}toast-err{% endif %}" data-auto-dismiss="1">
+    <span>{{ t(flash.text) }}</span>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="this.parentElement.remove()" aria-label="{{ t('Tutup') }}">×</button>
+  </div>
+</div>
+{% endif %}

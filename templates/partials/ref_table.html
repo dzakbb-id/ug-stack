@@ -1,0 +1,24 @@
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:36%">{{ t("Sintaks") }}</th>
+        <th>{{ t("Keterangan") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if items %}
+        {% for syntax, desc in items %}
+        <tr>
+          <td><code>{{ syntax }}</code></td>
+          <td>{{ t(desc) }}</td>
+        </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="2" class="muted">{{ t("Tidak ada hasil.") }}</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>

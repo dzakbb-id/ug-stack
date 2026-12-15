@@ -1,55 +1,39 @@
-# UG-Stack (Flet, Python)
+# UG-Stack (FastAPI + Jinja2 + HTMX + PWA)
 
-Aplikasi web responsif + APK Android untuk pengelolaan modul belajar dan progres mahasiswa.
+Platform pembelajaran pemrograman Universitas Gunadarma: cepat, ringan, tanpa build step (`zero-build`), stabil di Vercel/Render, responsif untuk desktop & mobile, serta siap dipasang sebagai **PWA / Android TWA APK**.
 
-## Menjalankan (web)
-```
+## Menjalankan (Web & PWA)
+```bash
 pip install -r requirements.txt
-python main.py          # buka http://127.0.0.1:8550
+uvicorn main:app --host 0.0.0.0 --port 8550   # buka http://127.0.0.1:8550
 ```
-Akun admin bawaan: `admin` / `Admin123`. Mahasiswa mendaftar sendiri lewat halaman Daftar.
+Atau langsung `python main.py`. Mahasiswa dapat mendaftar sendiri lewat `/register` (dengan verifikasi identitas + email untuk OTP 6 digit reset password).
 
-## Menjalankan versi konsol
-```
+## Menjalankan Versi Konsol (CLI)
+```bash
 python cli.py
 ```
 
-## Fitur halaman
-Tutorial (12 bahasa x 4 pelajaran), Referensi (cheat sheet), Latihan/Quiz, Sertifikat (kode verifikasi), Roadmap,
-Pencarian, Try it, Dashboard (login, CRUD modul, progres), plus konten otomatis dari Wikipedia, MDN, Stack Overflow,
-DEV Community, dan GitHub (cache 24 jam; butuh internet pada pemakaian pertama).
+## Arsitektur & Rute Utama
+- `main.py`: Entrypoint `app = FastAPI(...)` untuk Vercel/Uvicorn, mounting `/static`, `/manifest.json`, `/sw.js`, dan middleware sesi HTTP-only cookie + bahasa (`id`/`en`/`ja`) + tema (`light`/`dark`).
+- `routes/`: Router modular FastAPI (`public.py`, `learn.py`, `quiz.py`, `tryit.py`, `auth.py`, `dashboard.py`, `admin.py`, `chat.py`).
+- `services/`: Seluruh logika bisnis bersama Web & CLI (auth + OTP 6 digit, admin_code HMAC 60 detik, custom `algorithms.py`, sandbox `simulator.py`, modul CRUD, progress, quiz/sertifikat, laporan, chat CS bot, PostgreSQL Neon/JSON `storage.py`).
+- `templates/` & `static/`: Template Jinja2 + HTMX partials, `static/css/app.css` (Alabaster Light & Obsidian Dark), `static/js/app.js`, serta `manifest.json` + `sw.js`.
 
-## Menambah materi
-Edit `content/lessons.py`, `content/reference.py`, `content/quizzes.py` (format sudah ada di berkas), lalu jalankan pengujian.
+## Fitur Utama
+- **Beranda (`/`)**, **Tutorial (`/tutorials`, `/lesson/{lang}/{idx}`)**, **Referensi (`/references/{lang}`)** dengan filter real-time HTMX & panel web asinkron (Wikipedia, MDN, Stack Overflow, DEV Community, GitHub).
+- **Single-Card Quiz Workspace (`/exercises`, `/quiz/{lang}`)**: Level `Beginner`/`Intermediate`/`Professional`, timer 10 menit + `+5 Menit` recovery, HUD 20 soal, skor instan + kunci jawaban & penjelasan.
+- **Simulator Kode & Algoritma (`/tryit`)**: Sandbox eksekusi aman & visualisasi `binary_search`, `linear_search`, `insertion_sort`, `merge_sort`.
+- **Sertifikat (`/certificates`, `/certificate/{lang}`)**: Kode verifikasi 10 karakter + verifikasi publik HTMX.
+- **Autentikasi & Reset Password (`/login`, `/register`, `/forgot-password`)**: Cookie HTTP-only + OTP 6 digit via SMTP (SSL 465 / STARTTLS 587).
+- **Ruang Admin Tersembunyi (`/ruang-admin`)**: Login kode berputar 60 detik dari `tools/admin_code.py` atau `tools/admin_generator.html`.
+- **Dasbor (`/dashboard`) & Panel Admin (`/admin`)**: CRUD modul, foto profil, 7 tab admin (Ringkasan, Laporan, Pengguna & SMTP, Buat Akun/CSV, Soal Kustom, Log Aktivitas, Backup/Restore).
 
-## Pengujian otomatis
+## Pengujian Otomatis
+```bash
+python -m unittest discover -s tests -v
 ```
-python -m unittest tests.test_services tests.test_content tests.test_lanjutan -v
-python run_report.py     # bukti 11 skenario minimal -> docs/hasil_pengujian.md
-python benchmark.py      # waktu algoritma -> docs/benchmark_algoritma.md
-```
 
-## Membuat APK / membuka di HP
-Lihat **docs/PANDUAN_APK.md** (jalur GitHub Actions, build lokal, dan demo lewat Wi-Fi). Singkatnya:
-`flet build apk --project ugstack --product "UGStack" --org id.ac.gunadarma`, atau jalankan workflow
-`.github/workflows/build-apk.yml` di GitHub tanpa memasang apa pun di komputer.
-
-## Menayangkan online
-Vercel (eksperimen, WebSocket beta): **docs/PANDUAN_VERCEL.md**. Render (Docker): **docs/PANDUAN_DEPLOY.md**. Data di Neon (PostgreSQL) untuk keduanya.
-Aplikasi memilih penyimpanan otomatis: `DATABASE_URL` -> PostgreSQL; APK -> penyimpanan perangkat; selain itu berkas JSON.
-
-## Login, tema, dan bahasa
-- Halaman login hanya menampilkan **Mahasiswa** (NPM/username + password) dan **Dosen** (username/NIDN + password). **Admin tidak ditampilkan**: admin masuk dengan kode 60 detik dari `tools/admin_generator.html` (lihat `docs/PANDUAN_ADMIN_KODE.md`).
-  Dosen tidak bisa mendaftar sendiri: akunnya dibuat admin (Panel Admin -> Buat Akun).
-- Tombol bulan/matahari di header = tema gelap/terang; tombol **EN/ID** = bahasa Inggris/Indonesia. Pilihan tersimpan per perangkat.
-
-## Peran pengguna
-`admin` (kelola akun, soal, modul, data), `dosen` (kelola modul dan soal quiz), `mahasiswa` (belajar, quiz, sertifikat).
-Admin membuat akun tunggal atau massal (CSV) di Panel Admin -> Buat Akun; password sementara dibuat otomatis dan wajib diganti saat login pertama.
-
-## Dokumen
-`docs/` berisi perancangan, pseudocode, flowchart (`flowchart/*.png`), implementasi, pengujian,
-analisis, dan `LAPORAN_LENGKAP.md` (gabungan semua bab).
-
-## Catatan
-- `vercel.json` bawaan tidak dipakai: Flet butuh server dengan koneksi websocket, tidak cocok untuk Vercel serverless.
+## Memasang sebagai PWA / Android APK (TWA)
+- Buka aplikasi dari Chrome Android / desktop lalu pilih **Install App / Tambahkan ke Layar Utama** (`manifest.json` + `sw.js`).
+- Untuk membungkus URL PWA menjadi berkas `.apk`, jalankan workflow `.github/workflows/build-apk.yml` (**Build APK via Bubblewrap TWA**) di GitHub Actions dan masukkan URL HTTPS aplikasi Anda.

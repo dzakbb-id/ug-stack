@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>{{ t("Tutorial UG-Stack") }}</h1>
+    <p>{{ t("Pilih bahasa, belajar bertahap, lalu uji dengan quiz.") }}</p>
+  </div>
+</div>
+
+<div class="container stack">
+  <div class="row-between">
+    <span class="muted text-sm">{{ t("Bingung mulai dari mana?") }}</span>
+    <a href="/roadmap" class="btn btn-ghost">{{ t("Lihat Alur Belajar ❯") }}</a>
+  </div>
+
+  <div class="grid grid-3">
+    {% for l in langs %}
+    <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
+      <div style="background:var(--surface-variant);padding:16px 20px;border-bottom:1px solid var(--outline)" class="row-between">
+        <div class="row">
+          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>
+          <strong style="font-size:17px">{{ t("Tutorial") }} {{ l.name }}</strong>
+        </div>
+        <span class="keycap">{{ "%02d"|format(loop.index) }}</span>
+      </div>
+      <div class="stack" style="padding:20px;flex:1">
+        <p class="muted text-sm" style="margin:0;flex:1">{{ t(l.tagline) }}</p>
+        <div class="row-wrap">
+          <span class="chip">{{ t(l.level) }}</span>
+          <span class="chip">{{ t(l.group) }}</span>
+          <span class="keycap">{{ lessons_map[l.key]|length }} {{ t("pelajaran") }}</span>
+        </div>
+        <div>
+          <a href="/lesson/{{ l.key }}/0" class="btn btn-primary">{{ t("Mulai belajar ❯") }}</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>{{ t(info.title) }}</h1>
+  </div>
+</div>
+
+<div class="container stack">
+  {% for heading, body in info.sections %}
+  <div class="card stack-sm">
+    <h2 style="margin:0;font-size:18px;font-weight:600">{{ t(heading) }}</h2>
+    <p class="muted text-sm" style="margin:0;white-space:pre-line">{{ tl(body) }}</p>
+  </div>
+  {% endfor %}
+
+  <div>
+    <a href="/" class="btn btn-secondary">❮ {{ t("Kembali ke Beranda") }}</a>
+  </div>
+</div>
+{% endblock %}

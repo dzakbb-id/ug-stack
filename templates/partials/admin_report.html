@@ -1,0 +1,68 @@
+<div class="card stack">
+  <strong style="font-size:17px">{{ t("Progres Mahasiswa & Dosen") }}</strong>
+  <form
+    hx-get="/admin/tab/laporan"
+    hx-target="#admin-tab-body"
+    hx-swap="innerHTML"
+    class="grid grid-4"
+    style="align-items:end">
+    <div class="field">
+      <label for="rep-kw" class="field-label">{{ t("Cari nama / NPM") }}</label>
+      <input id="rep-kw" type="text" name="kw" value="{{ kw }}" class="input" placeholder="{{ t('Cari...') }}">
+    </div>
+    <div class="field">
+      <label for="rep-role" class="field-label">{{ t("Peran") }}</label>
+      <select id="rep-role" name="role_filter" class="select">
+        <option value="semua" {% if role_filter == 'semua' %}selected{% endif %}>{{ t("Semua") }}</option>
+        <option value="mahasiswa" {% if role_filter == 'mahasiswa' %}selected{% endif %}>{{ t("Mahasiswa") }}</option>
+        <option value="dosen" {% if role_filter == 'dosen' %}selected{% endif %}>{{ t("Dosen") }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="rep-sort" class="field-label">{{ t("Urutkan") }}</label>
+      <select id="rep-sort" name="sort_by" class="select">
+        <option value="persen" {% if sort_by == 'persen' %}selected{% endif %}>{{ t("Progres") }}</option>
+        <option value="nama" {% if sort_by == 'nama' %}selected{% endif %}>{{ t("Nama") }}</option>
+        <option value="sertifikat" {% if sort_by == 'sertifikat' %}selected{% endif %}>{{ t("Sertifikat") }}</option>
+        <option value="nilai" {% if sort_by == 'nilai' %}selected{% endif %}>{{ t("Rata-rata Nilai") }}</option>
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary" style="width:100%">{{ t("Terapkan Filter") }}</button>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t("Pengguna") }}</th>
+          <th>{{ t("Peran") }}</th>
+          <th>{{ t("NPM") }}</th>
+          <th>{{ t("Progres") }}</th>
+          <th>{{ t("Modul") }}</th>
+          <th>{{ t("Sertifikat") }}</th>
+          <th>{{ t("Rata-rata") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if report_rows %}
+          {% for r in report_rows %}
+          <tr>
+            <td><strong>{{ r.full_name or r.username }}</strong><div class="text-xs muted mono">{{ r.username }}</div></td>
+            <td><span class="keycap">{{ r.role }}</span></td>
+            <td class="mono">{{ r.npm or '-' }}</td>
+            <td class="mono">{{ r.percent|int }}%</td>
+            <td class="mono">{{ r.done }} / {{ r.total }}</td>
+            <td class="mono">{{ r.passed }}</td>
+            <td class="mono">{{ "%.0f"|format(r.avg_best) }}%</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="7" class="muted">{{ t("Tidak ada data pengguna.") }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'partials/toast_oob.html' %}

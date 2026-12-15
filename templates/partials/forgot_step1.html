@@ -1,0 +1,24 @@
+<div class="stack">
+  <p class="muted text-sm" style="margin:0">{{ t("Masukkan alamat email yang terdaftar pada akun Mahasiswa atau Dosen Anda untuk menerima kode OTP 6 digit.") }}</p>
+  <div class="row-wrap">
+    <span class="keycap">OTP 6 DIGIT</span>
+    <span class="keycap">{{ t("BERLAKU 5 MENIT") }}</span>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-err">{{ t(error) }}</div>
+  {% endif %}
+
+  <form hx-post="/forgot-password/request" hx-target="#forgot-flow-box" hx-swap="innerHTML" class="stack">
+    <div class="field">
+      <label for="otp-email" class="field-label">{{ t("Email terdaftar") }}</label>
+      <input id="otp-email" type="email" name="email" value="{{ email }}" class="input" placeholder="nama@student.gunadarma.ac.id" required autofocus>
+    </div>
+    <div class="row-between">
+      <button type="submit" class="btn btn-primary" style="width:100%" {% if cooldown and cooldown > 0 %}data-cooldown="{{ cooldown }}" data-label="{{ t('Kirim Kode OTP') }}"{% endif %}>
+        {{ t("Kirim Kode OTP") }}
+      </button>
+    </div>
+    <div class="htmx-indicator text-xs muted">{{ t("Mengirim kode OTP...") }}</div>
+  </form>
+</div>

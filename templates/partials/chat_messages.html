@@ -1,0 +1,29 @@
+<div class="chat-feed">
+  {% if messages %}
+    {% for m in messages %}
+    {% set is_bot = m.username == 'bot_ugstack' %}
+    <div class="chat-msg {% if is_bot %}is-bot{% endif %} stack-xs">
+      <div class="row-between">
+        <div class="row-wrap">
+          <strong style="font-size:13px">{{ m.full_name or m.username }}</strong>
+          <span class="keycap">{{ m.role }}</span>
+          {% if m.npm %}<span class="keycap">{{ m.npm }}</span>{% endif %}
+        </div>
+        <div class="row-wrap">
+          <span class="muted text-xs mono">{{ m.time }}</span>
+          {% if can_moderate %}
+          <form hx-post="/chat/delete/{{ m.id }}" hx-target="#chat-feed-wrap" hx-swap="innerHTML" style="margin:0">
+            <input type="hidden" name="channel" value="{{ channel }}">
+            <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--error)">{{ t("Hapus") }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      <p style="margin:0;font-size:14px">{{ m.text }}</p>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted text-sm">{{ t("Belum ada pesan di kanal ini.") }}</p>
+  {% endif %}
+</div>
+{% include 'partials/toast_oob.html' %}

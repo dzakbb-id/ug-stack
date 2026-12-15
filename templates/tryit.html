@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-banner">
+  <div class="container row-between">
+    <div class="stack-xs">
+      <h1>{{ t("Simulasi Kode & Algoritma") }}</h1>
+      <p>{{ t("Jalankan cuplikan kode Python/SQL/JS secara aman dan amati langkah algoritma secara bertahap.") }}</p>
+    </div>
+    <a href="/" class="btn btn-secondary">❮ {{ t("Kembali") }}</a>
+  </div>
+</div>
+
+<div class="container stack">
+  <div id="tryit-editor-card" class="card stack">
+    {% include 'partials/tryit_editor_inner.html' %}
+  </div>
+
+  <div class="card stack">
+    <div class="row-between">
+      <strong style="font-size:18px">{{ t("Visualisasi Algoritma Langkah demi Langkah") }}</strong>
+      <span class="keycap">ALGORITHMS</span>
+    </div>
+    <form hx-post="/tryit/algo" hx-target="#algo-output-box" hx-swap="innerHTML" class="grid grid-3" style="align-items:end">
+      <div class="field">
+        <label for="algo-select" class="field-label">{{ t("Algoritma") }}</label>
+        <select id="algo-select" name="algo" class="select">
+          {% for ak, al in algo_options %}
+          <option value="{{ ak }}" {% if ak == algo %}selected{% endif %}>{{ al }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="algo-nums" class="field-label">{{ t("Deret angka (pisahkan koma)") }}</label>
+        <input id="algo-nums" type="text" name="nums" value="{{ nums }}" class="input mono">
+      </div>
+      <div class="field">
+        <label for="algo-target" class="field-label">{{ t("Target pencarian (untuk Search)") }}</label>
+        <div class="input-group">
+          <input id="algo-target" type="text" name="target" value="{{ target }}" class="input mono">
+          <button type="submit" class="btn btn-primary">{{ t("Simulasikan") }}</button>
+        </div>
+      </div>
+    </form>
+
+    <div id="algo-output-box">
+      {% include 'partials/algo_output.html' %}
+    </div>
+  </div>
+</div>
+{% endblock %}

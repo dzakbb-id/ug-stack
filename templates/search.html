@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import svg_icon %}
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>{{ t("Pencarian") }}</h1>
+    <p>{{ t("Cari bahasa, topik, atau sintaks di materi bawaan dan dokumentasi web.") }}</p>
+  </div>
+</div>
+
+<div class="container stack">
+  <form action="/search" method="get" class="input-group">
+    <input type="text" name="q" value="{{ query }}" class="input" placeholder="{{ t('Cari bahasa, konsep, atau sintaks...') }}" autofocus>
+    <button type="submit" class="btn btn-primary">{{ svg_icon('search', 'svg-icon svg-icon-sm') }}<span>{{ t("Cari") }}</span></button>
+  </form>
+
+  {% if query|length < 2 %}
+  <div class="stack-sm">
+    <span class="muted text-sm">{{ t("Coba cari:") }}</span>
+    <div class="row-wrap">
+      {% for s in suggestions %}
+      <a href="/search?q={{ s|urlencode }}" class="btn btn-secondary btn-sm">{{ s }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <p class="muted text-sm" style="margin:0">{{ total }} {{ t("hasil untuk") }} "{{ query }}"</p>
+
+  {% if res.languages %}
+  <div class="stack-sm">
+    <h2 style="margin:0;font-size:18px">{{ t("Bahasa") }}</h2>
+    <div class="row-wrap">
+      {% for l in res.languages %}
+      <a href="/lesson/{{ l.key }}/0" class="btn btn-primary btn-sm">{{ l.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if res.lessons %}
+  <div class="stack-sm">
+    <h2 style="margin:0;font-size:18px">{{ t("Pelajaran") }}</h2>
+    <div class="stack-sm">
+      {% for r in res.lessons[:8] %}
+      <a href="/lesson/{{ r.lang }}/{{ r.index }}" class="card card-link" style="padding:14px">
+        <div class="row-wrap">
+          <span class="keycap">{{ by_key[r.lang].name }}</span>
+          <strong style="font-size:15px">{{ t(r.title) }}</strong>
+        </div>
+        <span class="muted text-xs">{{ t(r.snippet) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if res.reference %}
+  <div class="stack-sm">
+    <h2 style="margin:0;font-size:18px">{{ t("Ringkasan sintaks") }}</h2>
+    <div class="stack-sm">
+      {% for r in res.reference[:8] %}
+      <a href="/references/{{ r.lang }}" class="card card-link" style="padding:12px">
+        <div class="row-wrap">
+          <span class="keycap">{{ by_key[r.lang].name }}</span>
+          <span class="keycap">{{ r.syntax }}</span>
+          <span class="muted text-xs">{{ t(r.desc) }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div id="search-web-results" hx-get="/partials/search-web?q={{ query|urlencode }}" hx-trigger="load" hx-swap="innerHTML">
+    <div class="card"><span class="muted text-sm">{{ t("Memuat data langsung...") }}</span></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

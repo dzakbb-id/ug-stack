@@ -1,0 +1,76 @@
+<div class="card stack {% if res.passed %}alert-ok{% else %}alert-warn{% endif %}">
+  <div class="row-between">
+    <div class="stack-xs">
+      <div class="row-wrap">
+        <span class="chip {% if res.passed %}chip-ok{% else %}chip-warn{% endif %}">
+          {% if res.passed %}{{ t("LULUS") }}{% else %}{{ t("BELUM LULUS") }}{% endif %}
+        </span>
+        <span class="keycap">{{ res.level }}</span>
+      </div>
+      <h2 style="margin:0;font-size:20px">{{ t("Skor Anda") }}: {{ res.correct }} / {{ res.total }} ({{ "%.0f"|format(res.percent) }}%)</h2>
+      <p class="muted text-sm" style="margin:0">
+        {% if res.passed %}
+          {{ t("Selamat! Anda memenuhi syarat kelulusan minimal") }} {{ pass_percent }}%.
+        {% else %}
+          {{ t("Nilai minimum kelulusan adalah") }} {{ pass_percent }}%. {{ t("Pelajari penjelasan jawaban di bawah lalu coba lagi.") }}
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="row-wrap">
+      <button
+        type="button"
+        id="quiz-review-mode-btn"
+        class="btn btn-secondary"
+        data-single-label="{{ t('Mode Per Soal') }}"
+        data-all-label="{{ t('Tampilkan Semua Soal') }}">{{ t("Mode Per Soal") }}</button>
+      {% if res.passed and user %}
+      <a href="/certificate/{{ lang_obj.key }}" class="btn btn-primary">{{ t("Lihat Sertifikat ❯") }}</a>
+      {% endif %}
+      <a href="/quiz/{{ lang_obj.key }}?level={{ res.level_key }}" class="btn btn-secondary">{{ t("Ulangi Quiz") }}</a>
+    </div>
+  </div>
+
+  {% if not user %}
+  <div class="alert">{{ t("Login untuk menyimpan skor dan menerbitkan sertifikat resmi.") }} <a href="/login">{{ t("Masuk") }}</a></div>
+  {% elif saved_error %}
+  <div class="alert alert-err">{{ saved_error }}</div>
+  {% endif %}
+</div>
+
+<div id="quiz-score-modal" class="modal-backdrop">
+  <div class="modal-card stack">
+    <div class="row-between">
+      <span class="chip {% if res.passed %}chip-ok{% else %}chip-warn{% endif %}">
+        {% if res.passed %}{{ t("LULUS") }}{% else %}{{ t("BELUM LULUS") }}{% endif %}
+      </span>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="{{ t('Tutup') }}">×</button>
+    </div>
+    <h2 style="margin:0;font-size:24px" class="tabular">{{ res.correct }} / {{ res.total }} ({{ "%.0f"|format(res.percent) }}%)</h2>
+    <p class="muted text-sm" style="margin:0">Quiz {{ lang_obj.name }} · {{ res.level }}</p>
+    <div class="row-wrap">
+      <button type="button" class="btn btn-primary" data-close-modal>{{ t("Lihat Kunci Jawaban") }}</button>
+      {% if res.passed and user %}
+      <a href="/certificate/{{ lang_obj.key }}" class="btn btn-secondary">{{ t("Buka Sertifikat") }}</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% for d in res.details %}
+{% set qi = loop.index0 %}
+<div id="explain-slot-{{ qi }}" hx-swap-oob="innerHTML">
+  <div class="alert {% if d.correct %}alert-ok{% else %}alert-err{% endif %} stack-xs">
+    <strong style="font-size:13px">
+      {% if d.correct %}
+        ✓ {{ t("Benar") }} ({{ d.answer_letter }}. {{ t(d.answer_text) }})
+      {% else %}
+        ✕ {{ t("Salah") }} — {{ t("Jawaban Anda") }}: {{ d.chosen_letter }} · {{ t("Kunci") }}: {{ d.answer_letter }}. {{ t(d.answer_text) }}
+      {% endif %}
+    </strong>
+    {% if d.explain %}
+    <span class="muted text-xs">{{ t(d.explain) }}</span>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
