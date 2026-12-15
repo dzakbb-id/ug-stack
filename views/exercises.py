@@ -345,7 +345,6 @@ def get_quiz_view(
             bgcolor=YELLOW,
             border=ft.border.all(2 if idx == 0 else 1, ft.colors.ON_SURFACE if idx == 0 else YELLOW),
             alignment=ft.alignment.center,
-            ink=True,
             animate=ANIM_FAST,
             animate_scale=ANIM_FAST,
             scale=ft.transform.Scale(1.06 if idx == 0 else 1.0),
@@ -436,7 +435,6 @@ def get_quiz_view(
                 border=ft.border.all(1, ft.colors.OUTLINE),
                 border_radius=8,
                 padding=ft.padding.symmetric(horizontal=12, vertical=8),
-                ink=True,
                 animate=ANIM_FAST,
                 on_click=lambda e, qi=i, oj=j: _pick_option(qi, oj),
                 content=ft.Row(

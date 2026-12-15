@@ -354,6 +354,99 @@ class TestResetDanAnimasi(unittest.TestCase):
             storage.reset_backend()
             main.run_pending = orig_run_pending
 
+    def test_T85_flet023_no_flutter_web_crash_patterns(self):
+        import inspect
+        from components.ui import create_footer, create_header
+        from content.languages import BY_KEY
+        from views import admin, auth_view, chat, dashboard, exercises, home, lesson, tryit
+
+        def call_view(fn, overrides):
+            sig = inspect.signature(fn)
+            kw = {}
+            for name, param in sig.parameters.items():
+                if name in overrides:
+                    kw[name] = overrides[name]
+                elif param.default is inspect._empty:
+                    kw[name] = lambda *a, **k: None
+            return fn(**kw)
+
+        def check_tree(roots, label):
+            for ctrl in walk_controls(roots):
+                if isinstance(ctrl, ft.Container):
+                    self.assertFalse(
+                        getattr(ctrl, "ink", False) and bool(getattr(ctrl, "animate", None)),
+                        f"{label}: ft.Container menggabungkan ink=True dan animate (crash Flutter Web Flet 0.23.1)",
+                    )
+                    b = getattr(ctrl, "border", None)
+                    br = getattr(ctrl, "border_radius", None)
+                    if b is not None and br is not None:
+                        sides = (
+                            getattr(b, "left", None),
+                            getattr(b, "top", None),
+                            getattr(b, "right", None),
+                            getattr(b, "bottom", None),
+                        )
+                        non_none = [s for s in sides if s is not None]
+                        self.assertFalse(
+                            0 < len(non_none) < 4,
+                            f"{label}: ft.Container memakai border non-uniform bersama border_radius",
+                        )
+                if isinstance(ctrl, ft.Row):
+                    if getattr(ctrl, "wrap", False):
+                        for child in getattr(ctrl, "controls", None) or []:
+                            self.assertFalse(
+                                bool(getattr(child, "expand", None)),
+                                f"{label}: ft.Row(wrap=True) berisi anak dengan expand",
+                            )
+                    if getattr(ctrl, "scroll", None):
+                        for child in getattr(ctrl, "controls", None) or []:
+                            self.assertFalse(
+                                bool(getattr(child, "expand", None)),
+                                f"{label}: ft.Row(scroll=...) berisi anak dengan expand",
+                            )
+                if isinstance(ctrl, ft.Column) and getattr(ctrl, "scroll", None):
+                    for child in getattr(ctrl, "controls", None) or []:
+                        self.assertFalse(
+                            bool(getattr(child, "expand", None)),
+                            f"{label}: ft.Column(scroll=...) berisi anak dengan expand",
+                        )
+
+        fp = FakePage(width=1280)
+        mhs = {"username": "mhs1", "full_name": "Mahasiswa Satu", "npm": "50421001", "role": "mahasiswa", "email": "mhs@example.com"}
+        dsn = {"username": "dosen1", "full_name": "Dosen Satu", "npm": "", "role": "dosen", "email": "dosen@example.com"}
+        adm = {"username": "admin", "full_name": "Admin UG", "npm": "", "role": "admin", "email": "admin@example.com"}
+
+        orig_run_pending = main.run_pending
+        main.run_pending = lambda p: None
+        try:
+            check_tree(call_view(home.get_home_view, {"page": fp, "mobile": False}), "home_desktop")
+            check_tree(call_view(home.get_home_view, {"page": fp, "mobile": True}), "home_mobile")
+            check_tree(call_view(home.get_tutorials_view, {"page": fp, "mobile": False}), "tutorials")
+            check_tree(call_view(lesson.get_references_view, {"page": fp, "lang": BY_KEY["python"], "mobile": False}), "references")
+            check_tree(call_view(home.get_roadmap_view, {"page": fp, "mobile": False}), "roadmap")
+            check_tree(call_view(home.get_search_view, {"page": fp, "query": "", "mobile": False}), "search_empty")
+            check_tree(call_view(home.get_search_view, {"page": fp, "query": "python", "mobile": False}), "search_python")
+            check_tree(call_view(home.get_info_view, {"page": fp, "key": "about", "mobile": False}), "info_about")
+            check_tree(call_view(lesson.get_lesson_view, {"page": fp, "lang": BY_KEY["python"], "idx": 0, "user": mhs, "mobile": False}), "lesson_desktop")
+            check_tree(call_view(lesson.get_lesson_view, {"page": fp, "lang": BY_KEY["python"], "idx": 0, "user": mhs, "mobile": True}), "lesson_mobile")
+            check_tree(call_view(tryit.get_tryit_view, {"page": fp, "lang": "Python", "initial_code": "print(1)", "mobile": False}), "tryit_desktop")
+            check_tree(call_view(exercises.get_exercises_view, {"page": fp, "user": mhs, "mobile": False}), "exercises")
+            fp.overlay.clear()
+            check_tree(call_view(exercises.get_quiz_view, {"page": fp, "lang": BY_KEY["python"], "user": mhs, "mobile": False, "level": "dasar"}), "quiz")
+            check_tree(list(fp.overlay), "quiz_overlay")
+            check_tree(call_view(exercises.get_certificates_view, {"page": fp, "user": mhs, "mobile": False}), "certificates")
+            check_tree(call_view(chat.get_chat_view, {"page": fp, "user": mhs, "mobile": False}), "chat")
+            check_tree(call_view(auth_view.get_auth_view, {"page": fp, "mobile": False}), "auth_desktop")
+            check_tree(call_view(auth_view.get_auth_view, {"page": fp, "mobile": True}), "auth_mobile")
+            check_tree(call_view(dashboard.get_dashboard_view, {"page": fp, "user": mhs, "mobile": False}), "dashboard_mhs")
+            check_tree(call_view(dashboard.get_dashboard_view, {"page": fp, "user": dsn, "mobile": False}), "dashboard_dosen")
+            check_tree(call_view(admin.get_admin_view, {"page": fp, "user": adm, "mobile": False}), "admin")
+            ab, sn = create_header(fp, user=mhs, mobile=False)
+            check_tree([ab, sn], "header")
+            check_tree(create_footer(page=fp, mobile=False), "footer")
+        finally:
+            main.run_pending = orig_run_pending
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

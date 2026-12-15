@@ -23,6 +23,8 @@ def attach_hover(
     hover_bg=None,
     lift: bool = False,
 ) -> ft.Container:
+    # Flet 0.23.1 Web crashes Flutter widget build (grey ErrorWidget) if ink=True and animate are combined.
+    ctrl.ink = False
     ctrl.animate = ANIM_FAST
     if lift:
         ctrl.animate_scale = ANIM_FAST
@@ -201,7 +203,6 @@ def card(content, col=None, bg=ft.colors.SURFACE, padding=20, on_click=None, hov
         border_radius=12,
         border=ft.border.all(1, ft.colors.OUTLINE),
         on_click=on_click,
-        ink=bool(on_click),
         animate=ANIM_FAST,
     )
     if hoverable is True or (hoverable is None and on_click is not None):

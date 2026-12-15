@@ -294,7 +294,6 @@ def create_course_card(title, desc, color_bg, on_select_course=None, idx: int = 
                 border=ft.border.all(1, ft.colors.OUTLINE),
                 col={"xs": 12, "sm": 12, "md": 12, "lg": 12},
                 on_click=lambda e: on_select_course(title) if on_select_course else None,
-                ink=True,
                 tooltip=f"Pelajari {title}",
                 content=ft.Row(
                     [
@@ -335,7 +334,6 @@ def create_course_card(title, desc, color_bg, on_select_course=None, idx: int = 
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    wrap=True,
                     spacing=12,
                 ),
             ),
@@ -350,7 +348,6 @@ def create_course_card(title, desc, color_bg, on_select_course=None, idx: int = 
             border=ft.border.all(1, ft.colors.OUTLINE),
             col={"xs": 12, "sm": 6, "md": 4, "lg": 3},
             on_click=lambda e: on_select_course(title) if on_select_course else None,
-            ink=True,
             tooltip=f"Pelajari {title}",
             content=ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.START,
@@ -433,7 +430,7 @@ def create_courses_grid(on_select_course=None, on_more_courses=None, page=None, 
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    wrap=True,
+                    spacing=12,
                 ),
                 ft.ResponsiveRow(spacing=16, run_spacing=16, controls=cards),
             ],
@@ -740,8 +737,7 @@ def get_tutorials_view(page: ft.Page, mobile: bool, on_open_lang, on_roadmap):
                         ft.Container(
                             bgcolor=ft.colors.SURFACE_VARIANT,
                             padding=ft.padding.symmetric(horizontal=20, vertical=16),
-                            border=ft.border.only(bottom=ft.BorderSide(1, ft.colors.OUTLINE)),
-                            border_radius=ft.border_radius.only(top_left=12, top_right=12),
+                            border_radius=ft.border_radius.only(top_left=11, top_right=11),
                             content=ft.Row(
                                 [
                                     ft.Row(
@@ -771,6 +767,7 @@ def get_tutorials_view(page: ft.Page, mobile: bool, on_open_lang, on_roadmap):
                                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             ),
                         ),
+                        ft.Divider(height=1, thickness=1, color=ft.colors.OUTLINE),
                         ft.Container(
                             padding=20,
                             content=ft.Column(
@@ -974,7 +971,7 @@ def get_search_view(page: ft.Page, query: str, mobile: bool, on_search, on_open_
                             [
                                 keycap(BY_KEY[r["lang"]]["name"]),
                                 keycap(r["syntax"]),
-                                ft.Text(r["desc"], size=12, color=ft.colors.ON_SURFACE_VARIANT, expand=True),
+                                ft.Text(r["desc"], size=12, color=ft.colors.ON_SURFACE_VARIANT),
                             ],
                             wrap=True,
                             spacing=8,

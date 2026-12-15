@@ -113,7 +113,6 @@ def get_lesson_view(page: ft.Page, lang: dict, idx: int, mobile: bool, on_lesson
                     border=ft.border.all(1, ft.colors.PRIMARY if active else ft.colors.TRANSPARENT),
                     padding=ft.padding.symmetric(horizontal=12, vertical=8),
                     border_radius=8,
-                    ink=True,
                     animate=ANIM_FAST,
                     on_click=lambda e, i=i: on_lesson(key, i),
                 )

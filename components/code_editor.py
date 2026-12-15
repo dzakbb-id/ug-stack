@@ -145,7 +145,7 @@ def create_editor_section(on_tryit_click=None, ui_lang: str = "id", page=None, m
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.START,
-                    wrap=True,
+                    spacing=12,
                 ),
                 tab_buttons,
                 ft.Container(

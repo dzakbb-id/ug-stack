@@ -1140,7 +1140,6 @@ def get_auth_view(page: ft.Page, mode="login", role="mahasiswa", on_login_succes
             border_radius=8,
             alignment=ft.alignment.center,
             expand=True,
-            ink=True,
             animate=ANIM_FAST,
             tooltip=label,
             on_click=lambda e, k=key: on_switch_mode("login", k) if on_switch_mode else None,
