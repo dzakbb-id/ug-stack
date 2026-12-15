@@ -25,7 +25,7 @@
       <label for="otp-conf-pw" class="field-label">{{ t("Konfirmasi password baru") }}</label>
       <input id="otp-conf-pw" type="password" name="confirm_password" class="input" required>
     </div>
-    <button type="submit" class="btn btn-primary" style="width:100%">{{ t("Verifikasi & Simpan") }}</button>
+    <button type="submit" data-loading-btn class="btn btn-primary" style="width:100%"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Verifikasi & Simpan") }}</span></button>
   </form>
 
   <div class="row-between">

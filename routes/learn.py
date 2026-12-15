@@ -43,11 +43,11 @@ async def lesson_page(request: Request, lang_key: str, idx: int = 0):
 async def partial_lesson_web(request: Request, lang_key: str):
     key = lang_key if lang_key in BY_KEY else "html"
     lang_obj = BY_KEY[key]
-    wiki, wiki_src = ws.wikipedia_summary(lang_obj["wiki"])
-    mdn_items, mdn_src = ws.mdn_search(lang_obj["mdn_q"], n=4)
-    so_items, so_src = ws.stackoverflow_top(lang_obj["so_tag"], n=4)
-    dev_items, dev_src = ws.devto_articles(tag=lang_obj["dev_tag"], n=4)
-    gh_items, gh_src = ws.github_repos(f"{lang_obj['name']} language", n=4)
+    wiki, wiki_src = ws.wikipedia_summary(lang_obj.get("wiki") or lang_obj["name"])
+    mdn_items, mdn_src = ws.mdn_search(lang_obj["name"], n=4)
+    so_items, so_src = ws.stackoverflow_top(lang_obj.get("so") or lang_obj["key"], n=4)
+    dev_items, dev_src = ws.devto_articles(tag=lang_obj.get("dev") or lang_obj["key"], n=4)
+    gh_items, gh_src = ws.github_repos(lang_obj.get("gh") or f"{lang_obj['name']} language", n=4)
     about_pair = ABOUT.get(key)
     res_rows = RESOURCES.get(key, [])
     return render(
@@ -116,8 +116,8 @@ async def partial_ref_filter(request: Request, lang_key: str, q: str = ""):
 async def partial_ref_web(request: Request, lang_key: str):
     key = lang_key if lang_key in BY_KEY else "python"
     lang_obj = BY_KEY[key]
-    mdn_items, mdn_src = ws.mdn_search(lang_obj["mdn_q"], n=5)
-    so_items, so_src = ws.stackoverflow_top(lang_obj["so_tag"], n=5)
+    mdn_items, mdn_src = ws.mdn_search(lang_obj["name"], n=5)
+    so_items, so_src = ws.stackoverflow_top(lang_obj.get("so") or lang_obj["key"], n=5)
     return render(
         request,
         "partials/ref_web.html",

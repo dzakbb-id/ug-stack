@@ -15,7 +15,7 @@
   </div>
 </div>
 
-<div class="container stack">
+<div class="container stack" data-reading-progress="1">
   <div class="tabs-bar">
     {% for l in langs %}
     <a href="/references/{{ l.key }}" class="tab-btn {% if l.key == lang_obj.key %}is-active{% endif %}">{{ l.name }}</a>
@@ -42,7 +42,7 @@
   </div>
 
   <div id="ref-web-wrap" hx-get="/partials/ref-web/{{ lang_obj.key }}" hx-trigger="load" hx-swap="innerHTML">
-    <div class="card"><span class="muted text-sm">{{ t("Memuat data langsung...") }}</span></div>
+    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% include 'partials/skeleton_cards.html' %}
   </div>
 </div>
 {% endblock %}

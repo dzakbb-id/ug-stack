@@ -11,12 +11,15 @@
 <div class="container stack">
   <div class="card row-between">
     <div class="stack-xs">
-      <strong style="font-size:15px">{{ t("Pilih Level Quiz") }}</strong>
-      <span class="muted text-xs">{{ t("Semua level terdiri dari 20 soal dengan timer 10 menit.") }}</span>
+      <strong style="font-size:15px">{{ t("Pilih Tingkat Kesulitan") }}</strong>
+      <span class="muted text-xs">{{ t("Terapkan tingkat kesulitan bawaan ke semua kartu atau pilih langsung di tiap kartu bahasa.") }}</span>
     </div>
-    <div class="row-wrap">
+    <div class="row-wrap" role="group" aria-label="{{ t('Pilih Tingkat Kesulitan') }}">
       {% for lkey, llabel in level_meta %}
-      <a href="/exercises?level={{ lkey }}" class="tab-btn {% if lkey == active_level %}is-active{% endif %}">{{ llabel }}</a>
+      <a
+        href="/exercises?level={{ lkey }}"
+        data-global-level="{{ lkey }}"
+        class="tab-btn {% if lkey == active_level %}is-active{% endif %}">{{ llabel }}</a>
       {% endfor %}
     </div>
   </div>
@@ -24,8 +27,16 @@
   <div class="grid grid-3">
     {% for item in cards %}
     {% set l = item.lang %}
-    {% set rec = item.rec %}
-    <div class="card stack">
+    {% set lvl_val = item.active_score %}
+    <div
+      class="card card-interactive stack"
+      data-reveal
+      data-quiz-card="{{ l.key }}"
+      data-level-scores='{{ item.level_scores_json }}'
+      data-pass-pct="{{ pass_percent }}"
+      data-lbl-pass="{{ t('Lulus') }}"
+      data-lbl-best="{{ t('Terbaik') }}"
+      data-lbl-default="20 SOAL">
       <div class="row-between">
         <div class="row">
           <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>
@@ -34,17 +45,29 @@
             <span class="muted text-xs">{{ item.pool_count }} {{ t("bank soal") }}</span>
           </div>
         </div>
-        {% if rec and rec.passed_at %}
-        <span class="chip chip-ok">{{ t("Lulus") }} · {{ rec.best|int }}%</span>
-        {% elif rec %}
-        <span class="chip chip-warn">{{ t("Terbaik") }}: {{ rec.best|int }}%</span>
+        {% if lvl_val is not none and lvl_val >= pass_percent %}
+        <span class="chip chip-ok" data-card-score>{{ t("Lulus") }} · {{ lvl_val|int }}%</span>
+        {% elif lvl_val is not none %}
+        <span class="chip chip-warn" data-card-score>{{ t("Terbaik") }}: {{ lvl_val|int }}%</span>
         {% else %}
-        <span class="keycap">20 SOAL</span>
+        <span class="keycap" data-card-score>20 SOAL</span>
         {% endif %}
       </div>
-      <p class="muted text-sm" style="margin:0">{{ t(l.tagline) }}</p>
+
+      <p class="muted text-sm" style="margin:0;flex:1">{{ t(l.tagline) }}</p>
+
+      <div class="level-seg" role="group" aria-label="{{ t('Pilih Tingkat Kesulitan') }} — {{ l.name }}">
+        {% for lkey, llabel in level_meta %}
+        <a
+          href="/quiz/{{ l.key }}?level={{ lkey }}"
+          data-card-level="{{ lkey }}"
+          aria-pressed="{{ 'true' if lkey == active_level else 'false' }}"
+          class="level-seg-btn {% if lkey == active_level %}is-active{% endif %}">{{ llabel }}</a>
+        {% endfor %}
+      </div>
+
       <div class="row-wrap">
-        <a href="/quiz/{{ l.key }}?level={{ active_level }}" class="btn btn-primary">{{ t("Mulai quiz ❯") }}</a>
+        <a href="/quiz/{{ l.key }}?level={{ active_level }}" data-card-start class="btn btn-primary">{{ t("Mulai quiz ❯") }}</a>
         <a href="/tryit?lang={{ l.name|urlencode }}" class="btn btn-ghost btn-sm">{{ svg_icon('code', 'svg-icon svg-icon-sm') }}<span>{{ t("Simulator") }}</span></a>
       </div>
     </div>

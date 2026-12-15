@@ -21,7 +21,7 @@
   <input type="hidden" name="lang" value="{{ chosen_lang }}">
   <textarea name="code" class="textarea" rows="10" aria-label="{{ t('Editor kode') }}">{{ code }}</textarea>
   <div class="row-wrap">
-    <button type="submit" class="btn btn-primary">{{ t("Jalankan ❯") }}</button>
+    <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Jalankan ❯") }}</span></button>
   </div>
 </form>
 

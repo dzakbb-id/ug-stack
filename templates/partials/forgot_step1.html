@@ -15,8 +15,9 @@
       <input id="otp-email" type="email" name="email" value="{{ email }}" class="input" placeholder="nama@student.gunadarma.ac.id" required autofocus>
     </div>
     <div class="row-between">
-      <button type="submit" class="btn btn-primary" style="width:100%" {% if cooldown and cooldown > 0 %}data-cooldown="{{ cooldown }}" data-label="{{ t('Kirim Kode OTP') }}"{% endif %}>
-        {{ t("Kirim Kode OTP") }}
+      <button type="submit" data-loading-btn class="btn btn-primary" style="width:100%" {% if cooldown and cooldown > 0 %}data-cooldown="{{ cooldown }}" data-label="{{ t('Kirim Kode OTP') }}"{% endif %}>
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span>{{ t("Kirim Kode OTP") }}</span>
       </button>
     </div>
     <div class="htmx-indicator text-xs muted">{{ t("Mengirim kode OTP...") }}</div>

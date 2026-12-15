@@ -1,4 +1,5 @@
 """Pengujian end-to-end seluruh halaman, HTMX partial, autentikasi cookie, quiz, dasbor, panel admin, dan i18n via FastAPI TestClient."""
+import html
 import json
 import os
 import re
@@ -10,6 +11,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 import main
+from content.languages import LANGS
 from routes.deps import verify_quiz_attempt
 from services import admin_code, auth, modules as module_service, quiz, quiz_admin, simulator, storage
 
@@ -86,10 +88,17 @@ class TestEndToEndWeb(unittest.TestCase):
         self.assertGreaterEqual(len(manifest["icons"]), 2)
 
         # Web partials dengan mock offline aman tidak crash
-        with patch("services.web_sources.devto_articles", return_value=([], "offline")), \
+        with patch("services.web_sources.wikipedia_summary", return_value=({"title": "Python", "extract": "Bahasa pemrograman", "url": "https://example.org"}, "mock")), \
+             patch("services.web_sources.mdn_search", return_value=([], "offline")), \
+             patch("services.web_sources.stackoverflow_top", return_value=([], "offline")), \
+             patch("services.web_sources.devto_articles", return_value=([], "offline")), \
              patch("services.web_sources.github_repos", return_value=([], "offline")):
             comm = self.client.get("/partials/community")
             self.assertEqual(comm.status_code, 200)
+            lw = self.client.get("/partials/lesson-web/python")
+            self.assertEqual(lw.status_code, 200)
+            rw = self.client.get("/partials/ref-web/python")
+            self.assertEqual(rw.status_code, 200)
 
     def test_T77_alur_mahasiswa_cookie_dasbor_profil_dan_chat(self):
         # Daftar mahasiswa via /register
@@ -261,6 +270,37 @@ class TestEndToEndWeb(unittest.TestCase):
         self.assertIn("keamanan sandbox", out.lower())
         res_sql = simulator.run_sql_safe("SELECT nama FROM mahasiswa;")
         self.assertIn("budi santoso", res_sql.lower())
+
+    def test_T81_exercises_pemilih_level_per_kartu_dan_quiz_levels(self):
+        ex_html = self.client.get("/exercises").text
+        self.assertIn("Pilih Tingkat Kesulitan", ex_html)
+        for lang in LANGS:
+            k = lang["key"]
+            for lvl in ("beginner", "intermediate", "professional"):
+                self.assertIn(f"/quiz/{k}?level={lvl}", ex_html)
+
+        # Setiap level pada /quiz/{lang} merespons 200 OK dengan indikator level aktif
+        for lvl, label in (("beginner", "Beginner"), ("intermediate", "Intermediate"), ("professional", "Professional")):
+            qz = self.client.get(f"/quiz/python?level={lvl}")
+            self.assertEqual(qz.status_code, 200)
+            self.assertIn(f": {label}", qz.text)
+
+        # Login lalu submit quiz level professional -> skor tampil di /exercises?level=professional
+        auth.register("50421009", "Rahasia123", "Rahasia123", npm="50421009", full_name="Dian Pro", require_identity=True, email="dian@student.gunadarma.ac.id")
+        self.client.post("/login", data={"role": "mahasiswa", "full_name": "Dian Pro", "npm": "50421009", "password": "Rahasia123"})
+        qz_pro = self.client.get("/quiz/python?level=professional").text
+        m = re.search(r'name="attempt_token"\s+value="([^"]+)"', qz_pro)
+        self.assertIsNotNone(m)
+        lvl, questions = verify_quiz_attempt(m.group(1), "python")
+        self.assertEqual(lvl, "professional")
+        payload = {"attempt_token": m.group(1), "level_key": "professional"}
+        for i, q in enumerate(questions):
+            payload[f"q_{i}"] = str(q["answer"])
+        self.client.post("/quiz/python/submit", data=payload)
+
+        ex_pro = html.unescape(self.client.get("/exercises?level=professional").text)
+        self.assertIn('"professional": 100', ex_pro)
+        self.assertIn("Lulus · 100%", ex_pro)
 
 
 if __name__ == "__main__":

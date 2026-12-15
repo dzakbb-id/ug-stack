@@ -1,4 +1,6 @@
 """Quiz workspace, grading, and certificate management/verification routes."""
+import json
+
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 
@@ -31,9 +33,14 @@ async def exercises_hub(request: Request, level: str = "beginner"):
     cards = []
     for l in LANGS:
         rec = results.get(l["key"])
+        lvl_scores = dict((rec or {}).get("levels") or {})
+        active_score = lvl_scores.get(lvl_key)
         cards.append({
             "lang": l,
             "rec": rec,
+            "level_scores": lvl_scores,
+            "level_scores_json": json.dumps(lvl_scores),
+            "active_score": active_score,
             "pool_count": len(quiz_admin.get_question_pool(l["key"])),
         })
     return render(

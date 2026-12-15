@@ -15,7 +15,7 @@
 
   <div class="grid grid-3">
     {% for l in langs %}
-    <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
+    <div class="card card-interactive" data-reveal style="padding:0;overflow:hidden;display:flex;flex-direction:column">
       <div style="background:var(--surface-variant);padding:16px 20px;border-bottom:1px solid var(--outline)" class="row-between">
         <div class="row">
           <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>

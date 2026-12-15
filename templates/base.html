@@ -13,6 +13,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
   <script>
+    document.documentElement.classList.add("js-ready");
     (function(){
       try {
         var s = localStorage.getItem("ug_theme");
@@ -25,12 +26,14 @@
   <script src="/static/js/app.js" defer></script>
 </head>
 <body>
+  <div id="global-loader" class="global-loader" aria-hidden="true"></div>
+  <div id="reading-progress-bar" class="reading-progress-bar" aria-hidden="true"></div>
   <header class="site-header">
     <div class="topbar">
       <div class="brand-wrap">
         <a href="/" class="brand-link" aria-label="{{ t('Beranda UG-Stack') }}">
           {{ svg_icon('terminal') }}
-          <span>UG-Stack</span>
+          <span>UG-Stack</span><span class="terminal-cursor" aria-hidden="true"></span>
         </a>
         <nav class="nav-links" aria-label="Main navigation">
           {% for label, key, href in nav_items %}

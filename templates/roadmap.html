@@ -11,7 +11,7 @@
 <div class="container">
   <div class="grid grid-2">
     {% for track in roadmap %}
-    <div class="card stack">
+    <div class="card stack" data-reveal>
       <div class="row">
         {{ svg_icon('route') }}
         <h2 style="margin:0;font-size:18px;font-weight:600">{{ t(track.title) }}</h2>
@@ -20,7 +20,7 @@
       <div class="stack-sm">
         {% for step_key, note in track.steps %}
         {% set step_lang = by_key[step_key] %}
-        <div class="card-alt row-between" style="padding:10px 12px">
+        <div class="card-alt row-between" data-reveal style="padding:10px 12px">
           <div class="row" style="flex:1 1 200px">
             <span class="keycap">{{ "%02d"|format(loop.index) }}</span>
             <img src="{{ logo_for(step_key) }}" alt="{{ step_lang.name }}" width="20" height="20">

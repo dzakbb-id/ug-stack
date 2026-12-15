@@ -86,7 +86,7 @@
   <div class="grid grid-4">
     {% for cname, cdesc, ckey in courses %}
     {% if loop.index > 12 %}
-    <a href="/lesson/{{ ckey }}/0" class="card card-link span-all">
+    <a href="/lesson/{{ ckey }}/0" class="card card-link span-all" data-reveal>
       <div class="course-full-row">
         <div class="row" style="flex:1 1 280px">
           <div class="lang-logo-box"><img src="{{ logo_for(cname) }}" alt="{{ cname }}" loading="lazy"></div>
@@ -103,7 +103,7 @@
       </div>
     </a>
     {% else %}
-    <a href="/lesson/{{ ckey }}/0" class="card card-link">
+    <a href="/lesson/{{ ckey }}/0" class="card card-link" data-reveal>
       <div class="row-between">
         <div class="lang-logo-box"><img src="{{ logo_for(cname) }}" alt="{{ cname }}" loading="lazy"></div>
         <span class="keycap">{{ "%02d"|format(loop.index) }}</span>
@@ -147,10 +147,7 @@
     <p class="muted text-sm" style="margin:0">{{ t("Diambil langsung dari DEV Community dan GitHub, diperbarui otomatis.") }}</p>
   </div>
   <div id="community-feed" hx-get="/partials/community" hx-trigger="load" hx-swap="innerHTML">
-    <div class="grid grid-2">
-      <div class="card"><span class="muted text-sm">{{ t("Memuat data langsung...") }}</span></div>
-      <div class="card"><span class="muted text-sm">{{ t("Memuat data langsung...") }}</span></div>
-    </div>
+    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% include 'partials/skeleton_cards.html' %}
   </div>
 </section>
 {% endblock %}

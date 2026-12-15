@@ -1,0 +1,10 @@
+<div class="grid {{ cols_cls|default('grid-2') }}">
+  {% for _ in range(count|default(2)) %}
+  <div class="card stack-sm" aria-hidden="true">
+    <div class="skeleton-line w-40"></div>
+    <div class="skeleton-line w-85"></div>
+    <div class="skeleton-line w-65"></div>
+    <div class="skeleton-line w-100"></div>
+  </div>
+  {% endfor %}
+</div>

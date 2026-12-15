@@ -72,7 +72,7 @@
   {% endif %}
 
   <div id="search-web-results" hx-get="/partials/search-web?q={{ query|urlencode }}" hx-trigger="load" hx-swap="innerHTML">
-    <div class="card"><span class="muted text-sm">{{ t("Memuat data langsung...") }}</span></div>
+    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% include 'partials/skeleton_cards.html' %}
   </div>
   {% endif %}
 </div>

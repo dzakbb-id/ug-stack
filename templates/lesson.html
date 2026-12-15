@@ -19,7 +19,7 @@
   </div>
 </div>
 
-<div class="container stack">
+<div class="container stack" data-reading-progress="1">
   <div class="lesson-layout">
     <aside class="sidebar-box stack-sm">
       <strong style="font-size:15px">{{ t("Tutorial") }} {{ lang_obj.name }}</strong>
@@ -88,7 +88,7 @@
       </article>
 
       <div id="lesson-web-panel" hx-get="/partials/lesson-web/{{ lang_obj.key }}" hx-trigger="load" hx-swap="innerHTML">
-        <div class="card"><span class="muted text-sm">{{ t("Memuat data langsung...") }}</span></div>
+        {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% include 'partials/skeleton_cards.html' %}
       </div>
     </div>
   </div>

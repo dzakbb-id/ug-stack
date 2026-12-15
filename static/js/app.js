@@ -1,6 +1,18 @@
 (function () {
   "use strict";
 
+  document.documentElement.classList.add("js-ready");
+
+  var prefersReduced = Boolean(
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+
+  function dismissToastEl(el) {
+    if (!el || !el.parentNode || el.classList.contains("is-closing")) return;
+    el.classList.add("is-closing");
+    setTimeout(function () { if (el.parentNode) el.remove(); }, prefersReduced ? 10 : 170);
+  }
+
   function showToast(msg, kind) {
     var root = document.getElementById("toast-root");
     if (!root || !msg) return;
@@ -13,11 +25,11 @@
     btn.className = "btn btn-ghost btn-sm";
     btn.setAttribute("aria-label", "Tutup");
     btn.textContent = "×";
-    btn.addEventListener("click", function () { el.remove(); });
+    btn.addEventListener("click", function () { dismissToastEl(el); });
     el.appendChild(span);
     el.appendChild(btn);
     root.appendChild(el);
-    setTimeout(function () { if (el.parentNode) el.remove(); }, 4200);
+    setTimeout(function () { dismissToastEl(el); }, 4200);
   }
   window.ugToast = showToast;
 
@@ -29,6 +41,225 @@
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: "theme=" + encodeURIComponent(next)
     }).catch(function () {});
+  }
+
+  /* Scroll Reveal (once per element, 35ms stagger max 280ms) */
+  var revealObserver = null;
+  function getRevealObserver() {
+    if (revealObserver) return revealObserver;
+    if (prefersReduced || typeof IntersectionObserver === "undefined") return null;
+    revealObserver = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.06, rootMargin: "0px 0px -20px 0px" }
+    );
+    return revealObserver;
+  }
+
+  function initScrollReveal(scope) {
+    var nodes = (scope || document).querySelectorAll("[data-reveal]");
+    var obs = getRevealObserver();
+    nodes.forEach(function (el, idx) {
+      if (el.dataset.revealInit === "1") return;
+      el.dataset.revealInit = "1";
+      var delay = Math.min(280, (idx % 12) * 35);
+      el.style.setProperty("--reveal-delay", delay + "ms");
+      if (!obs) {
+        el.classList.add("is-revealed");
+      } else {
+        obs.observe(el);
+      }
+    });
+  }
+
+  /* Thin Reading Progress Bar on long pages */
+  function initReadingProgress() {
+    var bar = document.getElementById("reading-progress-bar");
+    var hasLongView = Boolean(document.querySelector("[data-reading-progress]"));
+    if (!bar) return;
+    if (!hasLongView) {
+      bar.classList.remove("is-visible");
+      return;
+    }
+    var ticking = false;
+    function updateBar() {
+      ticking = false;
+      var doc = document.documentElement;
+      var maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      var ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      bar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+      bar.classList.toggle("is-visible", window.scrollY > 12);
+    }
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateBar);
+        }
+      },
+      { passive: true }
+    );
+    updateBar();
+  }
+
+  /* Global Top Loading Bar & Async Button Loading State */
+  function initGlobalLoader() {
+    var loader = document.getElementById("global-loader");
+    var activeCount = 0;
+
+    function startLoader() {
+      if (!loader) return;
+      activeCount += 1;
+      loader.classList.remove("is-done");
+      loader.classList.add("is-loading");
+    }
+
+    function stopLoader() {
+      if (!loader) return;
+      activeCount = Math.max(0, activeCount - 1);
+      if (activeCount === 0) {
+        loader.classList.remove("is-loading");
+        loader.classList.add("is-done");
+        setTimeout(function () {
+          if (activeCount === 0) {
+            loader.classList.remove("is-done");
+            loader.style.transform = "";
+          }
+        }, 240);
+      }
+    }
+
+    document.body.addEventListener("htmx:beforeRequest", function (e) {
+      startLoader();
+      var elt = e.detail && e.detail.elt;
+      if (elt) {
+        var btn = elt.matches && elt.matches("[data-loading-btn]")
+          ? elt
+          : elt.querySelector && elt.querySelector("[data-loading-btn]");
+        if (btn) {
+          btn.classList.add("is-loading");
+          btn.disabled = true;
+          e.detail._ugLoadingBtn = btn;
+        }
+      }
+    });
+
+    function clearBtnState(e) {
+      stopLoader();
+      var btn = e.detail && e.detail._ugLoadingBtn;
+      if (!btn && e.detail && e.detail.elt && e.detail.elt.querySelector) {
+        btn = e.detail.elt.querySelector("[data-loading-btn].is-loading");
+      }
+      if (btn) {
+        btn.classList.remove("is-loading");
+        btn.disabled = false;
+      }
+    }
+
+    document.body.addEventListener("htmx:afterRequest", clearBtnState);
+    document.body.addEventListener("htmx:responseError", clearBtnState);
+    document.body.addEventListener("htmx:sendError", clearBtnState);
+
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest("a[href]");
+      if (!a) return;
+      if (
+        e.defaultPrevented ||
+        a.target === "_blank" ||
+        a.hasAttribute("download") ||
+        a.hasAttribute("hx-get") ||
+        a.hasAttribute("data-card-level") ||
+        a.hasAttribute("data-global-level")
+      ) {
+        return;
+      }
+      var href = a.getAttribute("href") || "";
+      if (!href || href.startsWith("#")) return;
+      try {
+        var url = new URL(href, window.location.origin);
+        if (url.origin === window.location.origin) startLoader();
+      } catch (err) {}
+    });
+  }
+
+  /* Per-card Beginner / Intermediate / Professional selector on /exercises */
+  function selectCardLevel(card, levelKey) {
+    if (!card) return;
+    card.querySelectorAll("[data-card-level]").forEach(function (btn) {
+      var match = btn.getAttribute("data-card-level") === levelKey;
+      btn.classList.toggle("is-active", match);
+      btn.setAttribute("aria-pressed", match ? "true" : "false");
+    });
+
+    var startBtn = card.querySelector("[data-card-start]");
+    if (startBtn) {
+      var langKey = card.getAttribute("data-quiz-card");
+      startBtn.setAttribute("href", "/quiz/" + encodeURIComponent(langKey) + "?level=" + encodeURIComponent(levelKey));
+    }
+
+    var scoreEl = card.querySelector("[data-card-score]");
+    if (scoreEl) {
+      var scores = {};
+      try {
+        scores = JSON.parse(card.getAttribute("data-level-scores") || "{}");
+      } catch (err) {
+        scores = {};
+      }
+      var passPct = parseInt(card.getAttribute("data-pass-pct") || "70", 10);
+      var lblPass = card.getAttribute("data-lbl-pass") || "Lulus";
+      var lblBest = card.getAttribute("data-lbl-best") || "Terbaik";
+      var lblDefault = card.getAttribute("data-lbl-default") || "20 SOAL";
+      var val = scores[levelKey];
+      if (typeof val === "number") {
+        scoreEl.className = "chip " + (val >= passPct ? "chip-ok" : "chip-warn");
+        scoreEl.textContent = (val >= passPct ? lblPass + " · " : lblBest + ": ") + Math.round(val) + "%";
+      } else {
+        scoreEl.className = "keycap";
+        scoreEl.textContent = lblDefault;
+      }
+    }
+  }
+
+  function initExerciseLevelCards(scope) {
+    var root = (scope || document);
+    var cards = root.querySelectorAll("[data-quiz-card]");
+    if (!cards.length) return;
+
+    cards.forEach(function (card) {
+      if (card.dataset.lvlInit === "1") return;
+      card.dataset.lvlInit = "1";
+      card.querySelectorAll("[data-card-level]").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.preventDefault();
+          selectCardLevel(card, btn.getAttribute("data-card-level"));
+        });
+      });
+    });
+
+    root.querySelectorAll("[data-global-level]").forEach(function (gBtn) {
+      if (gBtn.dataset.gInit === "1") return;
+      gBtn.dataset.gInit = "1";
+      gBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        var chosen = gBtn.getAttribute("data-global-level");
+        root.querySelectorAll("[data-global-level]").forEach(function (b) {
+          b.classList.toggle("is-active", b === gBtn);
+        });
+        document.querySelectorAll("[data-quiz-card]").forEach(function (card) {
+          selectCardLevel(card, chosen);
+        });
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", "/exercises?level=" + encodeURIComponent(chosen));
+        }
+      });
+    });
   }
 
   document.addEventListener("click", function (e) {
@@ -50,7 +281,6 @@
       return;
     }
 
-    // Close open dropdowns when clicking outside
     if (!e.target.closest(".dropdown-wrap")) {
       document.querySelectorAll(".dropdown-menu.is-open").forEach(function (m) {
         m.classList.remove("is-open");
@@ -81,6 +311,11 @@
       document.querySelectorAll(".dropdown-menu.is-open, .mobile-drawer.is-open").forEach(function (el) {
         el.classList.remove("is-open");
       });
+      var modal = document.getElementById("quiz-score-modal");
+      if (modal) {
+        modal.classList.add("is-closing");
+        setTimeout(function () { if (modal.parentNode) modal.remove(); }, 160);
+      }
     }
   });
 
@@ -108,7 +343,9 @@
 
   function initToasts(scope) {
     (scope || document).querySelectorAll("[data-auto-dismiss]").forEach(function (t) {
-      setTimeout(function () { if (t.parentNode) t.remove(); }, 4200);
+      if (t.dataset.tInit === "1") return;
+      t.dataset.tInit = "1";
+      setTimeout(function () { dismissToastEl(t); }, 4200);
     });
   }
 
@@ -191,7 +428,7 @@
       cur = idx;
       cards.forEach(function (c, i) { c.classList.toggle("is-active", i === cur); });
       updateIndicators();
-      root.scrollIntoView({ behavior: "smooth", block: "start" });
+      root.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "start" });
     }
 
     hudBoxes.forEach(function (btn) {
@@ -256,6 +493,10 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    initScrollReveal(document);
+    initReadingProgress();
+    initGlobalLoader();
+    initExerciseLevelCards(document);
     initCountdowns(document);
     initToasts(document);
     initQuizWorkspace(document);
@@ -266,11 +507,14 @@
   });
 
   document.body.addEventListener("htmx:afterSwap", function (e) {
-    initCountdowns(e.detail.target);
-    initToasts(e.detail.target);
-    initQuizWorkspace(e.detail.target);
+    var tgt = e.detail && e.detail.target;
+    initScrollReveal(tgt);
+    initExerciseLevelCards(tgt);
+    initCountdowns(tgt);
+    initToasts(tgt);
+    initQuizWorkspace(tgt);
 
-    if (e.detail.target && e.detail.target.id === "quiz-result-area") {
+    if (tgt && tgt.id === "quiz-result-area") {
       var cards = document.querySelectorAll(".quiz-card");
       cards.forEach(function (c) { c.classList.add("is-active"); });
       var form = document.getElementById("quiz-form");
@@ -283,7 +527,10 @@
       var modal = document.getElementById("quiz-score-modal");
       if (modal) {
         modal.querySelectorAll("[data-close-modal]").forEach(function (btn) {
-          btn.addEventListener("click", function () { modal.remove(); });
+          btn.addEventListener("click", function () {
+            modal.classList.add("is-closing");
+            setTimeout(function () { if (modal.parentNode) modal.remove(); }, prefersReduced ? 10 : 160);
+          });
         });
       }
       var modeToggle = document.getElementById("quiz-review-mode-btn");

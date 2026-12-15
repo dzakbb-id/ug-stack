@@ -37,7 +37,7 @@
         <label for="algo-target" class="field-label">{{ t("Target pencarian (untuk Search)") }}</label>
         <div class="input-group">
           <input id="algo-target" type="text" name="target" value="{{ target }}" class="input mono">
-          <button type="submit" class="btn btn-primary">{{ t("Simulasikan") }}</button>
+          <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Simulasikan") }}</span></button>
         </div>
       </div>
     </form>

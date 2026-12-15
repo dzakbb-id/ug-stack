@@ -5,10 +5,11 @@
   <div class="quiz-topbar">
     <div class="row-between">
       <div class="row-wrap">
-        <a href="/exercises" class="btn btn-ghost btn-sm">❮ {{ t("Semua quiz") }}</a>
+        <a href="/exercises?level={{ level_key }}" class="btn btn-ghost btn-sm">❮ {{ t("Semua quiz") }}</a>
         <img src="{{ logo_for(lang_obj.key) }}" alt="{{ lang_obj.name }}" width="22" height="22">
         <strong style="font-size:16px">Quiz {{ lang_obj.name }}</strong>
-        <div class="row-wrap">
+        <span class="chip chip-ok">{{ t("Level") }}: {{ level_name }}</span>
+        <div class="row-wrap" role="group" aria-label="{{ t('Pilih Tingkat Kesulitan') }}">
           {% for lk, ll in level_meta %}
           <a href="/quiz/{{ lang_obj.key }}?level={{ lk }}" class="tab-btn {% if lk == level_key %}is-active{% endif %}" style="min-height:28px;padding:3px 8px;font-size:12px">{{ ll }}</a>
           {% endfor %}

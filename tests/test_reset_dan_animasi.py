@@ -233,14 +233,45 @@ class TestResetDanAnimasi(unittest.TestCase):
     def test_T84_css_animasi_reduced_motion_dan_anti_slop(self):
         client = TestClient(main.app)
         css = client.get("/static/css/app.css").text
-        self.assertIn("--bg:", css)
-        self.assertIn('[data-theme="dark"]', css)
-        self.assertIn("cubic-bezier(0.22, 1, 0.36, 1)", css)
-        self.assertIn("prefers-reduced-motion: reduce", css)
+        for token in (
+            "--bg:",
+            '[data-theme="dark"]',
+            "cubic-bezier(0.22, 1, 0.36, 1)",
+            "@view-transition",
+            "data-reveal",
+            "skeleton-sweep",
+            "cursor-blink",
+            "btn-spinner",
+            "global-loader",
+            "reading-progress-bar",
+            "level-seg",
+            "prefers-reduced-motion: reduce",
+        ):
+            self.assertIn(token, css)
+        self.assertEqual(css.count("{"), css.count("}"))
 
         js = client.get("/static/js/app.js").text
-        self.assertIn("serviceWorker", js)
-        self.assertIn("initQuizWorkspace", js)
+        for token in (
+            "serviceWorker",
+            "initQuizWorkspace",
+            "IntersectionObserver",
+            "initScrollReveal",
+            "initReadingProgress",
+            "initGlobalLoader",
+            "initExerciseLevelCards",
+        ):
+            self.assertIn(token, js)
+        self.assertEqual(js.count("{"), js.count("}"))
+
+        # Verifikasi skeleton, reading progress, dan spinner muncul di HTML halaman terkait
+        home_html = client.get("/").text
+        self.assertIn("data-reveal", home_html)
+        self.assertIn("skeleton-line", home_html)
+        lesson_html = client.get("/lesson/python/0").text
+        self.assertIn('data-reading-progress="1"', lesson_html)
+        tryit_html = client.get("/tryit").text
+        self.assertIn("data-loading-btn", tryit_html)
+        self.assertIn("btn-spinner", tryit_html)
 
         # Pastikan halaman auth tidak mempublikasikan tautan admin tersembunyi (/ruang-admin)
         login_html = client.get("/login").text

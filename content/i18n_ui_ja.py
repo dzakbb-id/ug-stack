@@ -1531,7 +1531,13 @@ UI_JA_PAIRS = [('Simulasi', 'Simulation', 'シミュレーション'),
  ('quiz dicoba', 'quizzes attempted', '回受験'),
  ('reaksi', 'reactions', 'リアクション'),
  ('sertifikat terbit', 'certificates issued', '認定証発行数'),
- ('soal kustom', 'custom questions', 'カスタム問題')]
+ ('soal kustom', 'custom questions', 'カスタム問題'),
+ ('Pilih Tingkat Kesulitan', 'Select Difficulty Level', '難易度を選択'),
+ ('Terapkan tingkat kesulitan bawaan ke semua kartu atau pilih langsung di tiap kartu bahasa.',
+  'Apply a default difficulty to all cards or choose directly on each language card.',
+  'すべてのカードに既定の難易度を適用するか、各言語カードで直接選択してください。'),
+ ('Belum dicoba di level ini', 'Not attempted at this level', 'このレベルは未挑戦'),
+ ('Memproses...', 'Processing...', '処理中...')]
 
 UI_JA_PATTERNS = [('Akun ini terdaftar sebagai {}. Pilih peran {} di halaman login.',
   'This account is registered as {}. Choose the {} role on the login page.',

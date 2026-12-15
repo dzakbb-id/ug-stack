@@ -1254,7 +1254,12 @@ UI_PAIRS = [('Simulasi', 'Simulation'),
  ('quiz dicoba', 'quizzes attempted'),
  ('reaksi', 'reactions'),
  ('sertifikat terbit', 'certificates issued'),
- ('soal kustom', 'custom questions')]
+ ('soal kustom', 'custom questions'),
+ ('Pilih Tingkat Kesulitan', 'Select Difficulty Level'),
+ ('Terapkan tingkat kesulitan bawaan ke semua kartu atau pilih langsung di tiap kartu bahasa.',
+  'Apply a default difficulty to all cards or choose directly on each language card.'),
+ ('Belum dicoba di level ini', 'Not attempted at this level'),
+ ('Memproses...', 'Processing...')]
 
 UI_PATTERNS = [('Akun ini terdaftar sebagai {}. Pilih peran {} di halaman login.',
   'This account is registered as {}. Choose the {} role on the login page.'),

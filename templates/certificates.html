@@ -13,7 +13,7 @@
     <strong style="font-size:16px">{{ t("Verifikasi Kode Sertifikat") }}</strong>
     <form hx-post="/certificates/verify" hx-target="#cert-verify-result" hx-swap="innerHTML" class="input-group">
       <input type="text" name="code" class="input mono" placeholder="{{ t('Masukkan kode verifikasi 10 karakter...') }}" maxlength="20">
-      <button type="submit" class="btn btn-primary">{{ t("Verifikasi") }}</button>
+      <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Verifikasi") }}</span></button>
     </form>
     <div id="cert-verify-result"></div>
   </div>
@@ -28,7 +28,7 @@
   <div class="grid grid-3">
     {% for l in langs %}
     {% set c = certs.get(l.key) %}
-    <div class="card stack-sm">
+    <div class="card card-interactive stack-sm" data-reveal>
       <div class="row-between">
         <div class="row">
           <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>
