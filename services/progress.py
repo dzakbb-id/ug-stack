@@ -5,8 +5,11 @@ PROGRESS_FILE = "progress.json"
 
 
 def get_done(username: str) -> list:
-    data = storage.load_json(PROGRESS_FILE, {})
-    return list(data.get(username, []))
+    try:
+        data = storage.load_json(PROGRESS_FILE, {})
+        return list(data.get(username, []))
+    except storage.StorageError:
+        return []
 
 
 def toggle_done(username: str, module_id: int):
@@ -57,7 +60,10 @@ def remove_user(username: str) -> None:
 
 def ranking(usernames: list, module_ids: list) -> list:
     """Daftar (username, jumlah_selesai, persen) terurut persen menurun."""
-    data = storage.load_json(PROGRESS_FILE, {})
+    try:
+        data = storage.load_json(PROGRESS_FILE, {})
+    except storage.StorageError:
+        return []
     rows = []
     for name in usernames:
         done = data.get(name, [])

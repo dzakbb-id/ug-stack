@@ -19,8 +19,8 @@ _TEXT_ATTRS = {                                   # nama kelas -> atribut teks y
     "Switch": ("label",), "Checkbox": ("label",), "Radio": ("label",),
     "PopupMenuItem": ("text",),
 }
-_CHILD_LISTS = ("controls", "actions", "items", "options", "spans", "tabs")
-_CHILD_SINGLE = ("content", "title", "leading", "subtitle", "trailing", "suffix", "prefix")
+_CHILD_LISTS = ("controls", "actions", "items", "options", "spans", "tabs", "columns", "rows", "cells")
+_CHILD_SINGLE = ("content", "title", "leading", "subtitle", "trailing", "suffix", "prefix", "label")
 
 
 def _set(obj, attr: str, lang: str) -> None:

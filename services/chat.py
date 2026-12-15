@@ -34,7 +34,10 @@ BOT_KB = [
 
 def list_messages(channel: str = "umum") -> list[dict]:
     ch = channel if channel in CHANNELS else "umum"
-    msgs = storage.load_json(CHAT_FILE, SEED_MESSAGES)
+    try:
+        msgs = storage.load_json(CHAT_FILE, SEED_MESSAGES)
+    except storage.StorageError:
+        return []
     return [m for m in msgs if m.get("channel", "umum") == ch][-80:]
 
 
@@ -48,25 +51,28 @@ def send_message(user: dict | None, channel: str, text: str) -> tuple[bool, str]
         return False, "Pesan maksimal 400 karakter."
     ch = channel if channel in CHANNELS else "umum"
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-    with storage.LOCK:
-        msgs = storage.load_json(CHAT_FILE, SEED_MESSAGES)
-        nid = max((m.get("id", 0) for m in msgs), default=0) + 1
-        msgs.append({
-            "id": nid, "channel": ch, "username": user.get("username", "anonim"),
-            "full_name": user.get("full_name", ""),
-            "npm": user.get("npm", ""), "role": user.get("role", "mahasiswa"),
-            "text": clean, "time": now_str,
-        })
-        low = clean.lower()
-        ans = next((a for keys, a in BOT_KB if any(k in low for k in keys)), None)
-        is_student = not roles.is_staff(user)
-        if ans or "@bot" in low or (is_student and ch == "umum"):
-            reply = ans or "Terima kasih telah menghubungi Customer Service UG-Stack. Pesan Anda telah diterima dan tim Admin/Dosen akan segera merespons."
+    try:
+        with storage.LOCK:
+            msgs = storage.load_json(CHAT_FILE, SEED_MESSAGES)
+            nid = max((m.get("id", 0) for m in msgs), default=0) + 1
             msgs.append({
-                "id": nid + 1, "channel": ch, "username": "bot_ugstack", "npm": "CS-24/7",
-                "role": "admin" if ch == "umum" else "dosen", "text": reply, "time": now_str,
+                "id": nid, "channel": ch, "username": user.get("username", "anonim"),
+                "full_name": user.get("full_name", ""),
+                "npm": user.get("npm", ""), "role": user.get("role", "mahasiswa"),
+                "text": clean, "time": now_str,
             })
-        storage.save_json(CHAT_FILE, msgs[-200:])
+            low = clean.lower()
+            ans = next((a for keys, a in BOT_KB if any(k in low for k in keys)), None)
+            is_student = not roles.is_staff(user)
+            if ans or "@bot" in low or (is_student and ch == "umum"):
+                reply = ans or "Terima kasih telah menghubungi Customer Service UG-Stack. Pesan Anda telah diterima dan tim Admin/Dosen akan segera merespons."
+                msgs.append({
+                    "id": nid + 1, "channel": ch, "username": "bot_ugstack", "npm": "CS-24/7",
+                    "role": "admin" if ch == "umum" else "dosen", "text": reply, "time": now_str,
+                })
+            storage.save_json(CHAT_FILE, msgs[-200:])
+    except storage.StorageError as e:
+        return False, str(e)
     audit.log(user.get("username", "-"), "CHAT_KIRIM", f"#{ch}: {clean[:40]}")
     return True, "Pesan terkirim."
 
@@ -74,10 +80,13 @@ def send_message(user: dict | None, channel: str, text: str) -> tuple[bool, str]
 def delete_message(actor: dict | None, msg_id: int) -> tuple[bool, str]:
     if not roles.can_manage_content(actor):
         return False, "Hanya admin atau dosen yang boleh menghapus pesan."
-    with storage.LOCK:
-        msgs = storage.load_json(CHAT_FILE, SEED_MESSAGES)
-        new_msgs = [m for m in msgs if m.get("id") != msg_id]
-        if len(new_msgs) == len(msgs):
-            return False, "Pesan tidak ditemukan."
-        storage.save_json(CHAT_FILE, new_msgs)
+    try:
+        with storage.LOCK:
+            msgs = storage.load_json(CHAT_FILE, SEED_MESSAGES)
+            new_msgs = [m for m in msgs if m.get("id") != msg_id]
+            if len(new_msgs) == len(msgs):
+                return False, "Pesan tidak ditemukan."
+            storage.save_json(CHAT_FILE, new_msgs)
+    except storage.StorageError as e:
+        return False, str(e)
     return True, "Pesan dihapus."

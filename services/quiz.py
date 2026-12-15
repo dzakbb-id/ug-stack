@@ -86,7 +86,10 @@ def remove_user(username: str) -> None:
 
 
 def get_results(username: str) -> dict:
-    return storage.load_json(SCORES_FILE, {}).get(username, {})
+    try:
+        return storage.load_json(SCORES_FILE, {}).get(username, {})
+    except storage.StorageError:
+        return {}
 
 
 def _cert_id(username: str, lang_key: str, passed_at: str) -> str:
@@ -106,7 +109,10 @@ def verify_certificate(code: str):
     code = (code or "").strip().upper()
     if len(code) != 10:
         return None
-    data = storage.load_json(SCORES_FILE, {})
+    try:
+        data = storage.load_json(SCORES_FILE, {})
+    except storage.StorageError:
+        return None
     for username, langs in data.items():
         for lang_key, rec in langs.items():
             if rec.get("passed_at") and _cert_id(username, lang_key, rec["passed_at"]) == code:

@@ -127,7 +127,14 @@ def source_panel(
             ),
         )
 
-    body = ft.Column([loading_row()], spacing=8)
+    body_switcher = ft.AnimatedSwitcher(
+        content=ft.Column([loading_row()], key="live_loading", spacing=8),
+        transition=ft.AnimatedSwitcherTransition.FADE,
+        duration=200,
+        reverse_duration=140,
+        switch_in_curve=ft.AnimationCurve.EASE_OUT_CUBIC,
+        switch_out_curve=ft.AnimationCurve.DECELERATE,
+    )
     note = ft.Text("", size=11, color=ft.colors.ON_SURFACE_VARIANT)
 
     def work():
@@ -140,25 +147,33 @@ def source_panel(
                     data, status = fallback(), "fallback"
                 except Exception:
                     data = None
+        cur_lang = getattr(page, "_ug_lang", ui_lang)
         if data is None:
-            body.controls = [
-                ft.Text(
-                    translate("Tidak dapat memuat konten. Periksa koneksi internet lalu muat ulang halaman.", ui_lang),
-                    size=12,
-                    color=ft.colors.ERROR,
-                )
-            ]
+            new_col = ft.Column(
+                [
+                    ft.Text(
+                        translate("Tidak dapat memuat konten. Periksa koneksi internet lalu muat ulang halaman.", cur_lang),
+                        size=12,
+                        color=ft.colors.ERROR,
+                    )
+                ],
+                key="live_error",
+                spacing=8,
+            )
         else:
             _PANEL_MEM[cache_key] = (data, status)
             items = data if isinstance(data, list) else [data]
-            body.controls = [render_item(i) for i in items] or [
-                ft.Text(translate(empty_text, ui_lang), size=12, color=ft.colors.ON_SURFACE_VARIANT)
+            controls = [render_item(i) for i in items] or [
+                ft.Text(translate(empty_text, cur_lang), size=12, color=ft.colors.ON_SURFACE_VARIANT)
             ]
-            translate_tree(body, ui_lang)
-            note.value = translate(STATUS_TEXT.get(status, ""), ui_lang)
+            new_col = ft.Column(controls, key="live_loaded", spacing=8)
+            translate_tree(new_col, cur_lang)
+            note.value = translate(STATUS_TEXT.get(status, ""), cur_lang)
+        body_switcher.content = new_col
         try:
-            if getattr(body, "page", None):
-                body.update()
+            if getattr(body_switcher, "page", None):
+                body_switcher.update()
+            if getattr(note, "page", None):
                 note.update()
         except Exception:
             pass
@@ -174,7 +189,7 @@ def source_panel(
             [
                 _panel_header(icon_name, title),
                 ft.Divider(height=8, color=ft.colors.OUTLINE),
-                body,
+                body_switcher,
                 note,
                 link_text(f"Sumber: {source_label} ↗", source_url, size=11, color=ft.colors.ON_SURFACE_VARIANT),
             ],

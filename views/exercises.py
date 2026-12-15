@@ -6,6 +6,8 @@ import flet as ft
 from components.code_editor import get_samples
 from components.i18n_ui import translate_tree
 from components.ui import (
+    ANIM_FAST,
+    ANIM_NORMAL,
     GREEN,
     _BTN_STYLE,
     _SECONDARY_BTN_STYLE,
@@ -287,12 +289,15 @@ def get_quiz_view(
         if state["review_single"]:
             questions_col.spacing = 0
             for i, qc in enumerate(q_controls):
-                qc.visible = i == state["current_idx"]
+                is_cur = i == state["current_idx"]
+                qc.visible = is_cur
+                qc.opacity = 1.0 if is_cur else 0.0
             review_mode_btn.text = translate("Tampilkan Semua", cur_lang)
         else:
             questions_col.spacing = 12
             for qc in q_controls:
                 qc.visible = True
+                qc.opacity = 1.0
             review_mode_btn.text = translate("Tampilan Per Soal", cur_lang)
         _refresh_question_indicators()
         page.update()
@@ -310,19 +315,27 @@ def get_quiz_view(
         if state["finished"]:
             if state["review_single"]:
                 for i, qc in enumerate(q_controls):
-                    qc.visible = i == idx
+                    is_cur = i == idx
+                    qc.visible = is_cur
+                    qc.opacity = 1.0 if is_cur else 0.0
             else:
                 try:
-                    page.scroll_to(key=f"quiz_q_{idx}", duration=200)
+                    page.scroll_to(key=f"quiz_q_{idx}", duration=220, curve=ft.AnimationCurve.EASE_OUT_CUBIC)
                 except Exception:
                     pass
             _refresh_question_indicators()
             page.update()
             return
         for i, qc in enumerate(q_controls):
-            qc.visible = i == idx
+            is_cur = i == idx
+            qc.visible = is_cur
+            qc.opacity = 1.0 if is_cur else 0.0
         _refresh_question_indicators()
         page.update()
+        try:
+            page.scroll_to(offset=0, duration=200, curve=ft.AnimationCurve.EASE_OUT_CUBIC)
+        except Exception:
+            pass
 
     def _make_q_box(idx: int) -> ft.Container:
         return ft.Container(
@@ -333,6 +346,9 @@ def get_quiz_view(
             border=ft.border.all(2 if idx == 0 else 1, ft.colors.ON_SURFACE if idx == 0 else YELLOW),
             alignment=ft.alignment.center,
             ink=True,
+            animate=ANIM_FAST,
+            animate_scale=ANIM_FAST,
+            scale=ft.transform.Scale(1.06 if idx == 0 else 1.0),
             tooltip=f"Soal {idx + 1}",
             on_click=lambda e, i=idx: _go_to_q(i),
             content=ft.Text(
@@ -358,6 +374,7 @@ def get_quiz_view(
             box = hud_box_items[idx]
             box.bgcolor = active_color
             box.border = ft.border.all(2 if is_cur else 1, ft.colors.ON_SURFACE if is_cur else active_color)
+            box.scale = ft.transform.Scale(1.06 if is_cur else 1.0)
             box.content.color = ft.colors.WHITE
 
             s_badge = q_status_badges[idx]
@@ -420,6 +437,7 @@ def get_quiz_view(
                 border_radius=8,
                 padding=ft.padding.symmetric(horizontal=12, vertical=8),
                 ink=True,
+                animate=ANIM_FAST,
                 on_click=lambda e, qi=i, oj=j: _pick_option(qi, oj),
                 content=ft.Row(
                     [
@@ -439,6 +457,9 @@ def get_quiz_view(
         fb = ft.Text("", size=13, selectable=True)
         explain_box = ft.Container(
             visible=False,
+            opacity=0.0,
+            animate=ANIM_FAST,
+            animate_opacity=ANIM_NORMAL,
             bgcolor=ft.colors.SURFACE_VARIANT,
             border=ft.border.all(1, ft.colors.OUTLINE),
             border_radius=8,
@@ -476,6 +497,8 @@ def get_quiz_view(
         )
         q_card.key = f"quiz_q_{i}"
         q_card.visible = i == 0
+        q_card.animate_opacity = ANIM_NORMAL
+        q_card.opacity = 1.0 if i == 0 else 0.0
         q_controls.append(q_card)
 
     questions_col.controls = q_controls
@@ -624,12 +647,15 @@ def get_quiz_view(
         spacing=8,
         tight=True,
         visible=not state["hud_minimized"],
+        animate_opacity=ANIM_FAST,
+        opacity=0.0 if state["hud_minimized"] else 1.0,
     )
 
     def _toggle_hud_minimize(e=None):
         minimized = not state.get("hud_minimized", False)
         state["hud_minimized"] = minimized
         hud_body.visible = not minimized
+        hud_body.opacity = 0.0 if minimized else 1.0
         floating_hud.width = (200 if not mobile else 176) if minimized else (272 if not mobile else 216)
         floating_hud.padding = ft.padding.symmetric(horizontal=12, vertical=8) if minimized else 12
         cur_lang = getattr(page, "_ug_lang", ui_lang)
@@ -657,6 +683,8 @@ def get_quiz_view(
         padding=ft.padding.symmetric(horizontal=12, vertical=8) if state["hud_minimized"] else 12,
         border_radius=8,
         border=ft.border.all(1, ft.colors.OUTLINE),
+        animate=ANIM_NORMAL,
+        animate_size=ANIM_NORMAL,
         content=ft.Column(
             [
                 ft.Row(
@@ -866,6 +894,7 @@ def get_quiz_view(
         for i, d in enumerate(res["details"]):
             groups[i].disabled = True
             q_controls[i].visible = True
+            q_controls[i].opacity = 1.0
             ans_key_line = f"Kunci Jawaban: {d['answer_letter']}. {d['answer_text']}"
             explain_line = f"Penjelasan: {d['explain']}"
             prefix = "✓ Benar. " if d["correct"] else "✗ Kurang tepat. "
@@ -874,6 +903,7 @@ def get_quiz_view(
             feedback[i].weight = ft.FontWeight.W_600
             explain_boxes[i].border = ft.border.all(1, GREEN if d["correct"] else ft.colors.ERROR)
             explain_boxes[i].visible = True
+            explain_boxes[i].opacity = 1.0
 
         submit_btn.disabled = True
         submit_btn.visible = False
@@ -962,20 +992,23 @@ def get_quiz_view(
                 if state["finished"] or getattr(page, "_ug_quiz_token", None) is not quiz_token:
                     return
                 try:
+                    if not getattr(timer_text, "page", None):
+                        return
                     rem = max(0, state["max_duration"] - int(time.time() - state["start_time"]))
                     _update_timer_display(rem)
                     if rem <= 0:
-                        submit(auto_timeout=True)
+                        if getattr(timer_text, "page", None):
+                            submit(auto_timeout=True)
                         return
                     if getattr(timer_text, "page", None):
                         timer_text.update()
+                    if getattr(timer_bar, "page", None):
                         timer_bar.update()
-                        if getattr(hud_timer_text, "page", None):
-                            hud_timer_text.update()
-                    else:
-                        page.update()
+                    if getattr(hud_timer_text, "page", None):
+                        hud_timer_text.update()
                 except Exception:
-                    add_error_reload_bonus()
+                    if getattr(timer_text, "page", None) and getattr(page, "_ug_quiz_token", None) is quiz_token:
+                        add_error_reload_bonus()
                     return
 
         threading.Thread(target=_timer_worker, daemon=True).start()

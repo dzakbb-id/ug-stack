@@ -3,7 +3,7 @@ import flet as ft
 
 from components.dashboard_theme import user_avatar_badge
 from components.i18n_ui import translate_tree
-from components.ui import GREEN, card, chip, green_button, keycap, pad, page_banner, page_pad, section_heading
+from components.ui import ANIM_FAST, GREEN, card, chip, green_button, keycap, pad, page_banner, page_pad, section_heading
 from services import auth, chat, roles
 from views.auth_view import open_forgot_password
 
@@ -87,6 +87,7 @@ def create_chat_view(page: ft.Page, go=None, mobile: bool = False, user=None, *a
             padding=16,
             border_radius=8,
             border=ft.border.all(1, border_col),
+            animate=ANIM_FAST,
             content=ft.Column(
                 [
                     ft.Row(header_items, spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -227,7 +228,7 @@ def create_chat_view(page: ft.Page, go=None, mobile: bool = False, user=None, *a
                 "Lupa Password",
                 icon=ft.icons.LOCK_RESET,
                 style=faq_btn_style,
-                on_click=lambda e: open_forgot_password(page),
+                on_click=lambda e: open_forgot_password(page, initial_email=(active_user or {}).get("email", "")),
             ),
             ft.OutlinedButton(
                 "Cara Dapat Sertifikat",

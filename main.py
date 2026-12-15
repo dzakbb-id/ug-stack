@@ -95,7 +95,7 @@ def main(page: ft.Page):
     page.scroll = ft.ScrollMode.AUTO
 
     state = {"user": None, "view": "home", "args": {}, "mobile": None, "history": [], "last_active": time.time(),
-             "last_touch": time.time(), "session_token": "", "lang": i18n.DEFAULT_LANG}
+             "last_touch": time.time(), "session_token": "", "lang": i18n.DEFAULT_LANG, "nav_seq": 0}
     startup_error = []
 
     # ---- preferensi tema dan bahasa (disimpan per perangkat: SharedPreferences di APK, localStorage di browser)
@@ -149,18 +149,22 @@ def main(page: ft.Page):
     restored_user = None
     try:
         saved_token = load_pref("session", "")
+        active_token = ""
         if saved_token:
             restored_user = sessions.restore(saved_token)
+            if restored_user:
+                active_token = saved_token
         if not restored_user:
             backup_user = sessions.verify_user_backup(load_pref("user", ""))
             if backup_user:
                 restored_user = backup_user
                 new_tok = sessions.create(restored_user)
                 if new_tok:
+                    active_token = new_tok
                     save_pref("session", new_tok)
         if restored_user:
             state["user"] = restored_user
-            state["session_token"] = saved_token or ""
+            state["session_token"] = active_token
             state["last_touch"] = time.time()
             save_pref("user", sessions.sign_user_backup(restored_user))
             try:
@@ -396,6 +400,15 @@ def main(page: ft.Page):
             on_more_courses=lambda: go("tutorials"), on_cert_click=lambda: go("certificates"),
             on_spaces_click=lambda: go("info", key="spaces"), on_footer_link=handle_footer, on_open_lesson=open_lang)
 
+    content_switcher = ft.AnimatedSwitcher(
+        content=ft.Container(),
+        transition=ft.AnimatedSwitcherTransition.FADE,
+        duration=200,
+        reverse_duration=150,
+        switch_in_curve=ft.AnimationCurve.EASE_OUT_CUBIC,
+        switch_out_curve=ft.AnimationCurve.DECELERATE,
+    )
+
     def render():
         view = state["view"]
         if view in PROTECTED_VIEWS and not state["user"]:      # kontrol akses
@@ -409,14 +422,22 @@ def main(page: ft.Page):
         if view != "quiz":
             page._ug_quiz_token = None
             page.overlay[:] = [c for c in page.overlay if getattr(c, "data", None) != "ug_quiz_hud"]
+            try:
+                page.on_error = None
+            except Exception:
+                pass
         page._ug_pending = []
         lang = state["lang"]
+        state["nav_seq"] += 1
         content = build_content(view, args)
-        translate_tree(content, lang)                  # terjemahkan sebelum ditampilkan (tanpa kedipan)
-        page.controls.clear()
+        wrapped = ft.Container(key=f"view_{view}_{state['nav_seq']}", content=content)
+        translate_tree(wrapped, lang)                  # terjemahkan sebelum ditampilkan (tanpa kedipan)
+        content_switcher.content = wrapped
         if view in FULLSCREEN_VIEWS:
             page.appbar = None
-            page.add(content)
+            if list(page.controls) != [content_switcher]:
+                page.controls.clear()
+                page.add(content_switcher)
         else:
             active_lang = args.get("lang") if view in ("lesson", "references", "quiz") else None
             appbar, subnav = create_header(
@@ -429,12 +450,23 @@ def main(page: ft.Page):
             for part in (appbar, subnav, footer):
                 translate_tree(part, lang)
             page.appbar = appbar
-            page.add(subnav, content)
-            if footer is not None:
-                page.add(footer)
+            if len(page.controls) >= 2 and page.controls[1] is content_switcher:
+                page.controls[0] = subnav
+                if footer is not None:
+                    if len(page.controls) >= 3:
+                        page.controls[2] = footer
+                    else:
+                        page.add(footer)
+                elif len(page.controls) > 2:
+                    del page.controls[2:]
+            else:
+                page.controls.clear()
+                page.add(subnav, content_switcher)
+                if footer is not None:
+                    page.add(footer)
         page.update()
         try:
-            page.scroll_to(offset=0, duration=0)               # kembali ke atas saat pindah halaman
+            page.scroll_to(offset=0, duration=250, curve=ft.AnimationCurve.EASE_OUT_CUBIC)
         except Exception:
             pass
         run_pending(page)                                      # mulai memuat konten otomatis dari web

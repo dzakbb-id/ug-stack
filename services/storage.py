@@ -286,8 +286,9 @@ def load_json(name: str, default):
 def peek_json(name: str):
     """Baca tanpa membuat data bawaan. None bila tidak ada atau tidak valid."""
     try:
-        text = get_backend().read(name)
-        return None if text is None else json.loads(text)
+        with LOCK:
+            text = get_backend().read(name)
+            return None if text is None else json.loads(text)
     except (ValueError, StorageError):
         return None
 
@@ -298,11 +299,15 @@ def delete_json(name: str) -> None:
 
 
 def list_names(prefix: str = "") -> list:
-    return sorted(n for n in get_backend().names() if n.startswith(prefix))
+    with LOCK:
+        return sorted(n for n in get_backend().names() if n.startswith(prefix))
 
 
 # --- IN-MEMORY CACHE UNTUK VERCEL + NEON (ANTI-LAG PINDAH TAB) ---
 _MEM_CACHE: dict[str, tuple[float, object]] = {}
+_NO_CACHE_FILES = frozenset(
+    {"users.json", "password_resets.json", "settings.json", "lockouts.json", "sessions.json", "admin_used.json"}
+)
 _orig_load_json = load_json
 _orig_peek_json = peek_json
 _orig_save_json = save_json
@@ -312,6 +317,8 @@ _orig_set_backend = set_backend
 
 
 def _cache_ttl(name: str) -> float:
+    if name in _NO_CACHE_FILES or name.startswith("temp_avatar_"):
+        return 0.0
     if _os.environ.get("FLET_APP_STORAGE_DATA"):
         return 0.0
     if not (_os.environ.get("VERCEL") or _os.environ.get("DATABASE_URL")):
@@ -320,68 +327,74 @@ def _cache_ttl(name: str) -> float:
 
 
 def reset_backend() -> None:
-    _MEM_CACHE.clear()
-    _orig_reset_backend()
+    with LOCK:
+        _MEM_CACHE.clear()
+        _orig_reset_backend()
 
 
 def set_backend(backend) -> None:
-    _MEM_CACHE.clear()
-    _orig_set_backend(backend)
+    with LOCK:
+        _MEM_CACHE.clear()
+        _orig_set_backend(backend)
 
 
 def peek_json(name: str):
     ttl = _cache_ttl(name)
     now = _time.time()
-    if ttl > 0:
-        if name in _MEM_CACHE:
-            ts, cached_obj = _MEM_CACHE[name]
-            if now - ts < ttl:
-                return copy.deepcopy(cached_obj)
-        if name.startswith("cache_"):
-            return None
-    res = _orig_peek_json(name)
-    if ttl > 0 and res is not None:
-        try:
-            _MEM_CACHE[name] = (now, copy.deepcopy(res))
-        except Exception:
-            pass
-    return res
+    with LOCK:
+        if ttl > 0:
+            if name in _MEM_CACHE:
+                ts, cached_obj = _MEM_CACHE[name]
+                if now - ts < ttl:
+                    return copy.deepcopy(cached_obj)
+            if name.startswith("cache_"):
+                return None
+        res = _orig_peek_json(name)
+        if ttl > 0 and res is not None:
+            try:
+                _MEM_CACHE[name] = (now, copy.deepcopy(res))
+            except Exception:
+                pass
+        return res
 
 
 def load_json(name: str, default):
     ttl = _cache_ttl(name)
     now = _time.time()
-    if ttl > 0 and name in _MEM_CACHE:
-        ts, cached_obj = _MEM_CACHE[name]
-        if now - ts < ttl:
+    with LOCK:
+        if ttl > 0 and name in _MEM_CACHE:
+            ts, cached_obj = _MEM_CACHE[name]
+            if now - ts < ttl:
+                try:
+                    return copy.deepcopy(cached_obj)
+                except Exception:
+                    pass
+        res = _orig_load_json(name, default)
+        if ttl > 0:
             try:
-                return copy.deepcopy(cached_obj)
+                _MEM_CACHE[name] = (now, copy.deepcopy(res))
             except Exception:
                 pass
-    res = _orig_load_json(name, default)
-    if ttl > 0:
-        try:
-            _MEM_CACHE[name] = (now, copy.deepcopy(res))
-        except Exception:
-            pass
-    return res
+        return res
 
 
 def save_json(name: str, data) -> None:
     ttl = _cache_ttl(name)
-    if ttl > 0 and name.startswith("cache_"):
-        _MEM_CACHE[name] = (_time.time(), copy.deepcopy(data))
-        return
-    _orig_save_json(name, data)
-    if ttl > 0:
-        try:
+    with LOCK:
+        if ttl > 0 and name.startswith("cache_"):
             _MEM_CACHE[name] = (_time.time(), copy.deepcopy(data))
-        except Exception:
+            return
+        _orig_save_json(name, data)
+        if ttl > 0:
+            try:
+                _MEM_CACHE[name] = (_time.time(), copy.deepcopy(data))
+            except Exception:
+                _MEM_CACHE.pop(name, None)
+        else:
             _MEM_CACHE.pop(name, None)
-    else:
-        _MEM_CACHE.clear()
 
 
 def delete_json(name: str) -> None:
-    _MEM_CACHE.pop(name, None)
-    _orig_delete_json(name)
+    with LOCK:
+        _MEM_CACHE.pop(name, None)
+        _orig_delete_json(name)

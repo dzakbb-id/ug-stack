@@ -7,6 +7,7 @@ import time
 import flet as ft
 
 from components.i18n_ui import translate_tree
+from components.ui import ANIM_FAST, attach_hover
 from services import auth, sessions, settings
 from services.i18n import translate
 
@@ -300,7 +301,7 @@ def open_change_username(page: ft.Page, user: dict, on_done=None):
             ),
         ),
         actions=[
-            ft.TextButton("Batal", on_click=lambda e: (setattr(page.dialog, "open", False), page.update())),
+            ft.TextButton("Batal", on_click=close_avatar),
             ft.ElevatedButton(
                 "Simpan",
                 bgcolor=ft.colors.PRIMARY,
@@ -318,7 +319,7 @@ def open_change_username(page: ft.Page, user: dict, on_done=None):
 def open_change_avatar(page: ft.Page, user: dict, on_done=None):
     """Dialog unggah / ganti foto profil (mendukung FilePicker lokal, URL gambar, dan avatar preset)."""
     current_avatar = user.get("avatar") or auth.get_avatar(user["username"])
-    state = {"avatar": current_avatar}
+    state = {"avatar": current_avatar, "pending_upload": None, "closed": False}
 
     preview_holder = ft.Container(
         alignment=ft.alignment.center,
@@ -335,11 +336,16 @@ def open_change_avatar(page: ft.Page, user: dict, on_done=None):
     width = max(260, min(416, (page.width or 440) - 64))
 
     def refresh_preview(new_val: str):
+        if state.get("closed") or not (getattr(page, "dialog", None) and page.dialog.open):
+            return
         state["avatar"] = new_val
         preview_holder.content = _render_avatar_preview(user["username"], new_val, 80)
         msg.value = ""
         _sync_dialog_i18n(page)
-        page.update()
+        try:
+            page.update()
+        except Exception:
+            pass
 
     def on_url_change(e):
         val = (url_tf.value or "").strip()
@@ -429,7 +435,7 @@ def open_change_avatar(page: ft.Page, user: dict, on_done=None):
 
             def _watch():
                 for _ in range(80):
-                    if state.get("pending_upload") != target_name:
+                    if state.get("closed") or state.get("pending_upload") != target_name:
                         return
                     if _try_consume_upload(check_db=False):
                         return
@@ -488,6 +494,8 @@ def open_change_avatar(page: ft.Page, user: dict, on_done=None):
         candidate = state["avatar"] or (url_tf.value or "").strip()
         ok, text = auth.set_avatar(user["username"], candidate)
         if ok:
+            state["pending_upload"] = None
+            state["closed"] = True
             if candidate:
                 user["avatar"] = candidate
             else:
@@ -511,6 +519,8 @@ def open_change_avatar(page: ft.Page, user: dict, on_done=None):
     def remove_photo(e):
         ok, text = auth.set_avatar(user["username"], "")
         if ok:
+            state["pending_upload"] = None
+            state["closed"] = True
             user.pop("avatar", None)
             try:
                 page.client_storage.set("ugstack_pref_user", sessions.sign_user_backup(user))
@@ -525,6 +535,12 @@ def open_change_avatar(page: ft.Page, user: dict, on_done=None):
             msg.value = text
             _sync_dialog_i18n(page)
             page.update()
+
+    def close_avatar(e):
+        state["pending_upload"] = None
+        state["closed"] = True
+        page.dialog.open = False
+        page.update()
 
     page.dialog = ft.AlertDialog(
         modal=True,
@@ -566,7 +582,7 @@ def open_change_avatar(page: ft.Page, user: dict, on_done=None):
             ),
         ),
         actions=[
-            ft.TextButton("Batal", on_click=lambda e: (setattr(page.dialog, "open", False), page.update())),
+            ft.TextButton("Batal", on_click=close_avatar),
             ft.ElevatedButton(
                 "Simpan",
                 bgcolor=ft.colors.PRIMARY,
@@ -643,7 +659,7 @@ def open_admin_entry(page: ft.Page, on_login_success):
             ),
         ),
         actions=[
-            ft.TextButton("Batal", on_click=lambda e: (setattr(page.dialog, "open", False), page.update())),
+            ft.TextButton("Batal", on_click=close_avatar),
             ft.ElevatedButton(
                 "Masuk",
                 bgcolor=ft.colors.PRIMARY,
@@ -667,7 +683,13 @@ def open_forgot_password(
 ):
     """Dialog Lupa Password 2 langkah berbasis kode OTP 6 digit via email (berlaku 5 menit)."""
     width = max(260, min(420, (page.width or 440) - 64))
-    otp_state = {"email": (initial_email or "").strip(), "token": None, "cooldown_left": 0}
+    otp_state = {
+        "email": (initial_email or "").strip(),
+        "token": None,
+        "cooldown_left": 0,
+        "in_flight": False,
+        "closed": False,
+    }
 
     email_tf = ft.TextField(
         label="Alamat email terdaftar",
@@ -704,7 +726,22 @@ def open_forgot_password(
 
     feedback = ft.Text("", size=13, color=ft.colors.ERROR)
     info_note = ft.Text("", size=12, color=ft.colors.ON_SURFACE_VARIANT)
-    body_holder = ft.Column(tight=True, spacing=12, scroll=ft.ScrollMode.AUTO)
+    loading_row = ft.Row(
+        [
+            ft.ProgressRing(width=16, height=16, stroke_width=2),
+            ft.Text("Mengirim kode OTP...", size=12, color=ft.colors.ON_SURFACE_VARIANT),
+        ],
+        spacing=8,
+        visible=False,
+    )
+    step_switcher = ft.AnimatedSwitcher(
+        content=ft.Container(),
+        transition=ft.AnimatedSwitcherTransition.FADE,
+        duration=200,
+        reverse_duration=150,
+        switch_in_curve=ft.AnimationCurve.EASE_OUT_CUBIC,
+        switch_out_curve=ft.AnimationCurve.DECELERATE,
+    )
 
     resend_btn = ft.OutlinedButton(
         "Kirim ulang kode",
@@ -728,7 +765,13 @@ def open_forgot_password(
 
         def _worker():
             rem = auth.OTP_RESEND_COOLDOWN_SECONDS
-            while rem > 0 and otp_state.get("token") is timer_tok and getattr(page, "dialog", None) and page.dialog.open:
+            while (
+                rem > 0
+                and not otp_state.get("closed")
+                and otp_state.get("token") is timer_tok
+                and getattr(page, "dialog", None)
+                and page.dialog.open
+            ):
                 cur_l = getattr(page, "_ug_lang", "id")
                 resend_btn.text = translate(f"Kirim ulang kode ({rem}d)", cur_l)
                 try:
@@ -738,7 +781,7 @@ def open_forgot_password(
                     return
                 time.sleep(1.0)
                 rem -= 1
-            if otp_state.get("token") is timer_tok:
+            if not otp_state.get("closed") and otp_state.get("token") is timer_tok:
                 cur_l = getattr(page, "_ug_lang", "id")
                 resend_btn.disabled = False
                 resend_btn.text = translate("Kirim ulang kode", cur_l)
@@ -752,96 +795,162 @@ def open_forgot_password(
 
     def _render_step_1(e=None):
         otp_state["token"] = None
+        if otp_state["email"]:
+            email_tf.value = otp_state["email"]
         feedback.value = ""
         feedback.color = ft.colors.ERROR
+        loading_row.visible = False
+        primary_btn.disabled = False
         primary_btn.text = "Kirim Kode OTP"
         primary_btn.on_click = _send_otp
-        body_holder.controls = [
-            ft.Text(
-                "Masukkan alamat email yang terdaftar pada akun Mahasiswa atau Dosen Anda untuk menerima kode OTP 6 digit.",
-                size=13,
-                color=ft.colors.ON_SURFACE_VARIANT,
-            ),
-            ft.Row([_keycap_badge("OTP 6 DIGIT"), _keycap_badge("BERLAKU 5 MENIT")], spacing=8, wrap=True),
-            email_tf,
-            feedback,
-        ]
+        step_switcher.content = ft.Column(
+            [
+                ft.Text(
+                    "Masukkan alamat email yang terdaftar pada akun Mahasiswa atau Dosen Anda untuk menerima kode OTP 6 digit.",
+                    size=13,
+                    color=ft.colors.ON_SURFACE_VARIANT,
+                ),
+                ft.Row([_keycap_badge("OTP 6 DIGIT"), _keycap_badge("BERLAKU 5 MENIT")], spacing=8, wrap=True),
+                email_tf,
+                loading_row,
+                feedback,
+            ],
+            key="otp_step_1",
+            tight=True,
+            spacing=12,
+            scroll=ft.ScrollMode.AUTO,
+        )
         _sync_dialog_i18n(page)
         page.update()
 
     def _render_step_2(status_msg: str):
         feedback.value = ""
         feedback.color = ft.colors.ERROR
+        loading_row.visible = False
+        primary_btn.disabled = False
         info_note.value = status_msg
         otp_tf.value = ""
         primary_btn.text = "Verifikasi & Simpan"
         primary_btn.on_click = _verify_otp
-        body_holder.controls = [
-            ft.Container(
-                bgcolor=ft.colors.SURFACE_VARIANT,
-                border=ft.border.all(1, ft.colors.OUTLINE),
-                border_radius=8,
-                padding=12,
-                content=ft.Column(
+        step_switcher.content = ft.Column(
+            [
+                ft.Container(
+                    bgcolor=ft.colors.SURFACE_VARIANT,
+                    border=ft.border.all(1, ft.colors.OUTLINE),
+                    border_radius=8,
+                    padding=12,
+                    content=ft.Column(
+                        [
+                            ft.Row(
+                                [_keycap_badge("MASA BERLAKU 5 MENIT"), _keycap_badge("MAKS. 5 PERCOBAAN")],
+                                spacing=8,
+                                wrap=True,
+                            ),
+                            info_note,
+                        ],
+                        spacing=8,
+                    ),
+                ),
+                otp_tf,
+                new_pw_tf,
+                conf_pw_tf,
+                ft.Row(
                     [
-                        ft.Row(
-                            [_keycap_badge("MASA BERLAKU 5 MENIT"), _keycap_badge("MAKS. 5 PERCOBAAN")],
-                            spacing=8,
-                            wrap=True,
-                        ),
-                        info_note,
+                        resend_btn,
+                        ft.TextButton("Ubah email", on_click=_render_step_1),
                     ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    wrap=True,
                     spacing=8,
                 ),
-            ),
-            otp_tf,
-            new_pw_tf,
-            conf_pw_tf,
-            ft.Row(
-                [
-                    resend_btn,
-                    ft.TextButton("Ubah email", on_click=_render_step_1),
-                ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                wrap=True,
-                spacing=8,
-            ),
-            feedback,
-        ]
+                loading_row,
+                feedback,
+            ],
+            key="otp_step_2",
+            tight=True,
+            spacing=12,
+            scroll=ft.ScrollMode.AUTO,
+        )
         _start_cooldown_timer()
         _sync_dialog_i18n(page)
         page.update()
+
+    def _run_otp_request(target_email: str, is_resend: bool):
+        if otp_state["in_flight"]:
+            return
+        otp_state["in_flight"] = True
+        loading_row.visible = True
+        primary_btn.disabled = True
+        resend_btn.disabled = True
+        feedback.value = ""
+        _sync_dialog_i18n(page)
+        try:
+            page.update()
+        except Exception:
+            pass
+
+        def _finish(ok, msg, info):
+            otp_state["in_flight"] = False
+            if otp_state.get("closed") or not (getattr(page, "dialog", None) and page.dialog.open):
+                return
+            loading_row.visible = False
+            primary_btn.disabled = False
+            resend_btn.disabled = False
+            if not ok:
+                feedback.color = ft.colors.ERROR
+                feedback.value = msg
+                _sync_dialog_i18n(page)
+                try:
+                    page.update()
+                except Exception:
+                    pass
+                return
+            delivery = (info or {}).get("delivery", "")
+            if delivery != "smtp":
+                feedback.color = ft.colors.ERROR
+                feedback.value = msg
+                _sync_dialog_i18n(page)
+                try:
+                    page.update()
+                except Exception:
+                    pass
+                return
+            otp_state["email"] = target_email
+            if is_resend:
+                info_note.value = msg
+                feedback.color = ft.colors.ON_SURFACE_VARIANT
+                feedback.value = "Kode OTP baru telah diterbitkan."
+                _start_cooldown_timer()
+                _sync_dialog_i18n(page)
+                try:
+                    page.update()
+                except Exception:
+                    pass
+            else:
+                _render_step_2(msg)
+
+        if isinstance(page, ft.Page):
+            def _worker():
+                ok, msg, info = auth.request_password_otp(target_email)
+                _finish(ok, msg, info)
+
+            threading.Thread(target=_worker, daemon=True).start()
+        else:
+            ok, msg, info = auth.request_password_otp(target_email)
+            _finish(ok, msg, info)
 
     def _send_otp(e=None):
         target_email = (email_tf.value or "").strip()
-        ok, msg, _ = auth.request_password_otp(target_email)
-        if not ok:
-            feedback.color = ft.colors.ERROR
-            feedback.value = msg
-            _sync_dialog_i18n(page)
-            page.update()
-            return
-        otp_state["email"] = target_email
-        _render_step_2(msg)
+        _run_otp_request(target_email, is_resend=False)
 
     def _resend_otp(e=None):
         target_email = otp_state["email"] or (email_tf.value or "").strip()
-        ok, msg, _ = auth.request_password_otp(target_email)
-        if not ok:
-            feedback.color = ft.colors.ERROR
-            feedback.value = msg
-            _sync_dialog_i18n(page)
-            page.update()
-            return
-        info_note.value = msg
-        feedback.color = ft.colors.ON_SURFACE_VARIANT
-        feedback.value = "Kode OTP baru telah diterbitkan."
-        _start_cooldown_timer()
-        _sync_dialog_i18n(page)
-        page.update()
+        _run_otp_request(target_email, is_resend=True)
 
     def _verify_otp(e=None):
+        if otp_state["in_flight"]:
+            return
         target_email = otp_state["email"] or (email_tf.value or "").strip()
         ok, msg = auth.verify_password_otp(
             target_email,
@@ -851,6 +960,7 @@ def open_forgot_password(
         )
         if ok:
             otp_state["token"] = None
+            otp_state["closed"] = True
             page.dialog.open = False
             page.show_snack(msg)
             page.update()
@@ -870,12 +980,12 @@ def open_forgot_password(
         modal=True,
         shape=ft.RoundedRectangleBorder(radius=12),
         title=ft.Text("Lupa Password", size=18, weight=ft.FontWeight.W_600),
-        content=ft.Container(width=width, content=body_holder),
+        content=ft.Container(width=width, content=step_switcher),
         actions=[
             ft.TextButton(
                 "Batal",
                 on_click=lambda e: (
-                    otp_state.update({"token": None}),
+                    otp_state.update({"token": None, "closed": True}),
                     setattr(page.dialog, "open", False),
                     page.update(),
                 ),
@@ -1031,6 +1141,7 @@ def get_auth_view(page: ft.Page, mode="login", role="mahasiswa", on_login_succes
             alignment=ft.alignment.center,
             expand=True,
             ink=True,
+            animate=ANIM_FAST,
             tooltip=label,
             on_click=lambda e, k=key: on_switch_mode("login", k) if on_switch_mode else None,
         )

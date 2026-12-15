@@ -1,6 +1,8 @@
 """Komponen tema Dasbor Teknis (Terang Alabaster & Gelap Obsidian)."""
 import flet as ft
 
+from components.ui import ANIM_FAST, ANIM_NORMAL, attach_hover
+
 BG_MAIN = ft.colors.BACKGROUND
 BG_SIDEBAR = ft.colors.SURFACE
 BG_CARD = ft.colors.SURFACE
@@ -12,15 +14,27 @@ ACCENT_ORANGE = ft.colors.ON_SURFACE_VARIANT
 ACCENT_GREEN = ft.colors.PRIMARY
 
 
-def glass_card(content: ft.Control, col=None, padding=20, bg=BG_CARD, border_color=BORDER_SUBTLE, radius=12) -> ft.Container:
-    return ft.Container(
+def glass_card(
+    content: ft.Control,
+    col=None,
+    padding=20,
+    bg=BG_CARD,
+    border_color=BORDER_SUBTLE,
+    radius=12,
+    hoverable: bool = False,
+) -> ft.Container:
+    c = ft.Container(
         content=content,
         col=col,
         bgcolor=bg,
         padding=padding,
         border_radius=radius,
         border=ft.border.all(1, border_color),
+        animate=ANIM_FAST,
     )
+    if hoverable:
+        attach_hover(c, default_border=border_color, hover_border=ft.colors.PRIMARY, lift=False)
+    return c
 
 
 def kpi_glow_card(label: str, value_str: str, icon_name: str, glow_color: str = None, sub_label: str = "", col=None) -> ft.Container:
@@ -43,6 +57,7 @@ def kpi_glow_card(label: str, value_str: str, icon_name: str, glow_color: str = 
     return glass_card(
         col=col or {"xs": 12, "sm": 6, "md": 4},
         padding=20,
+        hoverable=True,
         content=ft.Row(
             [
                 ft.Column(left_items, spacing=4, expand=True),
@@ -111,6 +126,8 @@ def activity_trend_card(extra_bottom: ft.Control = None, col=None) -> ft.Contain
                         height=bar_h,
                         border_radius=4,
                         bgcolor=ft.colors.PRIMARY if is_highlight else ft.colors.OUTLINE,
+                        animate=ANIM_NORMAL,
+                        animate_size=ANIM_NORMAL,
                     ),
                     ft.Text(month, size=11, font_family="monospace", weight=ft.FontWeight.W_600, color=TEXT_MUTED),
                 ],
@@ -194,6 +211,7 @@ def categories_donut_card(total_modules: int, col=None) -> ft.Container:
                 bgcolor=BG_CARD_ALT,
                 border=ft.border.all(1, BORDER_SUBTLE),
                 border_radius=8,
+                animate=ANIM_NORMAL,
                 content=ft.Column(
                     [
                         ft.Row(

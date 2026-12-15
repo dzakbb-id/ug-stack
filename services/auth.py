@@ -3,10 +3,12 @@ import csv
 from email.message import EmailMessage
 import hashlib
 import hmac
+import html
 import io
 import os
 import secrets
 import smtplib
+import socket
 import ssl
 import string
 import time
@@ -298,26 +300,33 @@ def login(
         return False, "Username dan password wajib diisi.", None
     key = username.lower()
     now = float(now if now is not None else time.time())
-    locks = _load_locks()
-    rec = locks.get(key, {"count": 0, "locked_until": 0})
-    if rec["locked_until"] > now:
-        return False, f"Akun terkunci sementara. Coba lagi dalam {int(rec['locked_until'] - now) + 1} detik.", None
-    try:
-        users = storage.load_json(USERS_FILE, [])
-    except StorageError as e:
-        return False, str(e), None
-    user = _find(users, username)
-    if user is None and npm_clean:
-        user = _find(users, npm_clean)
-    if user is None and name_clean:
-        user = _find(users, name_clean)
-    if user is not None:
-        ukey = user["username"].lower()
-        urec = locks.get(ukey, {"count": 0, "locked_until": 0})
-        if urec["locked_until"] > now:
-            return False, f"Akun terkunci sementara. Coba lagi dalam {int(urec['locked_until'] - now) + 1} detik.", None
+    with storage.LOCK:
+        locks = _load_locks()
+        rec = locks.get(key, {"count": 0, "locked_until": 0})
+        if rec["locked_until"] > now:
+            return False, f"Akun terkunci sementara. Coba lagi dalam {int(rec['locked_until'] - now) + 1} detik.", None
+        try:
+            users = storage.load_json(USERS_FILE, [])
+        except StorageError as e:
+            return False, str(e), None
+        user = _find(users, username)
+        if user is None and npm_clean:
+            user = _find(users, npm_clean)
+        if user is None and name_clean:
+            user = _find(users, name_clean)
+        if user is not None:
+            ukey = user["username"].lower()
+            urec = locks.get(ukey, {"count": 0, "locked_until": 0})
+            if urec["locked_until"] > now:
+                return False, f"Akun terkunci sementara. Coba lagi dalam {int(urec['locked_until'] - now) + 1} detik.", None
     if _verify(user, password):
-        _clear_user_locks(key, user["username"], str(user.get("npm") or ""), str(user.get("email") or ""))
+        _clear_user_locks(
+            key,
+            user["username"],
+            str(user.get("npm") or ""),
+            str(user.get("email") or ""),
+            str(user.get("full_name") or ""),
+        )
         if user["role"] == "admin" and not allow_admin:
             audit.log(user["username"], "LOGIN_ADMIN_DITOLAK", "admin mencoba login dengan password")
             return False, "Akun ini tidak dapat masuk dengan password. Gunakan jalur login khusus admin.", None
@@ -336,29 +345,38 @@ def login(
                     if other["username"].lower() == npm_clean.lower() or str(other.get("npm") or "").lower() == npm_clean.lower():
                         return False, "NPM sudah terdaftar pada akun lain.", None
             if not existing_npm or not existing_name:
-                with storage.LOCK:
-                    fresh_users = storage.load_json(USERS_FILE, [])
-                    target_u = _find(fresh_users, user["username"])
-                    if target_u is not None:
-                        target_u["npm"] = npm_clean
-                        target_u["full_name"] = name_clean
-                        storage.save_json(USERS_FILE, fresh_users)
-                        user = target_u
+                try:
+                    with storage.LOCK:
+                        fresh_users = storage.load_json(USERS_FILE, [])
+                        target_u = _find(fresh_users, user["username"])
+                        if target_u is not None:
+                            target_u["npm"] = npm_clean
+                            target_u["full_name"] = name_clean
+                            storage.save_json(USERS_FILE, fresh_users)
+                            user = target_u
+                except StorageError:
+                    pass
         audit.log(user["username"], "LOGIN_OK")
         return True, "Login berhasil.", _public(user)
-    rec["count"] += 1
-    audit.log(username, "LOGIN_GAGAL", f"percobaan ke-{rec['count']}")
-    if rec["count"] >= MAX_ATTEMPTS:
-        locks[key] = {"count": 0, "locked_until": now + LOCK_SECONDS}
-        if user is not None:
-            locks[user["username"].lower()] = {"count": 0, "locked_until": now + LOCK_SECONDS}
-        _save_locks(locks)
-        return False, f"Terlalu banyak percobaan gagal. Akun dikunci {LOCK_SECONDS} detik.", None
-    locks[key] = {"count": rec["count"], "locked_until": 0}
-    if user is not None:
-        locks[user["username"].lower()] = {"count": rec["count"], "locked_until": 0}
-    _save_locks(locks)
-    return False, f"Username atau password salah. Sisa percobaan: {MAX_ATTEMPTS - rec['count']}.", None
+    with storage.LOCK:
+        locks = _load_locks()
+        rec = locks.get(key, {"count": 0, "locked_until": 0})
+        user_cnt = locks.get(user["username"].lower(), {"count": 0}).get("count", 0) if user is not None else 0
+        fail_count = max(int(rec.get("count", 0)), int(user_cnt)) + 1
+        if fail_count >= MAX_ATTEMPTS:
+            locks[key] = {"count": 0, "locked_until": now + LOCK_SECONDS}
+            if user is not None:
+                locks[user["username"].lower()] = {"count": 0, "locked_until": now + LOCK_SECONDS}
+            _save_locks(locks)
+            msg_fail = f"Terlalu banyak percobaan gagal. Akun dikunci {LOCK_SECONDS} detik."
+        else:
+            locks[key] = {"count": fail_count, "locked_until": 0}
+            if user is not None:
+                locks[user["username"].lower()] = {"count": fail_count, "locked_until": 0}
+            _save_locks(locks)
+            msg_fail = f"Username atau password salah. Sisa percobaan: {MAX_ATTEMPTS - fail_count}."
+    audit.log(username, "LOGIN_GAGAL", f"percobaan ke-{fail_count}")
+    return False, msg_fail, None
 
 
 def login_admin(username: str, code_text: str, now: float = None):
@@ -410,11 +428,36 @@ def change_password(username: str, old: str, new: str, confirm: str):
     return True, "Password berhasil diubah."
 
 
-def set_email(username: str, email: str) -> tuple[bool, str]:
+def _invalidate_user_otps(username: str, old_email: str = "") -> None:
+    """Hanguskan OTP aktif milik pengguna saat email berubah atau akun dihapus."""
+    uname_low = (username or "").strip().lower()
+    email_low = (old_email or "").strip().lower()
+    try:
+        rows = storage.load_json(RESET_REQUESTS_FILE, [])
+        if not isinstance(rows, list):
+            return
+        changed = False
+        for r in rows:
+            if not isinstance(r, dict) or r.get("used"):
+                continue
+            r_u = str(r.get("username") or "").strip().lower()
+            r_e = str(r.get("email") or "").strip().lower()
+            if (uname_low and r_u == uname_low) or (email_low and r_e == email_low):
+                r["used"] = True
+                changed = True
+        if changed:
+            storage.save_json(RESET_REQUESTS_FILE, rows)
+    except StorageError:
+        pass
+
+
+def set_email(username: str, email: str, actor: dict = None) -> tuple[bool, str]:
     clean_u = (username or "").strip()
     clean_e = (email or "").strip().lower()
     if not clean_u:
         return False, "Pengguna tidak ditemukan."
+    if actor is not None and not (is_admin(actor) or str(actor.get("username") or "").strip().lower() == clean_u.lower()):
+        return False, "Hanya admin yang boleh mengelola pengguna."
     if clean_e:
         ok_e, msg_e = validate_email(clean_e)
         if not ok_e:
@@ -427,6 +470,7 @@ def set_email(username: str, email: str) -> tuple[bool, str]:
                 return False, "Pengguna tidak ditemukan."
             if user.get("role") == "admin":
                 return False, "Akun admin menggunakan jalur kode putar khusus."
+            old_email = str(user.get("email") or "").strip().lower()
             if clean_e:
                 existing = _find_by_email(users, clean_e)
                 if existing is not None and existing is not user:
@@ -436,6 +480,8 @@ def set_email(username: str, email: str) -> tuple[bool, str]:
                 user.pop("email", None)
             actual_uname = user["username"]
             storage.save_json(USERS_FILE, users)
+            if old_email != clean_e:
+                _invalidate_user_otps(actual_uname, old_email)
     except StorageError as e:
         return False, str(e)
     audit.log(actual_uname, "UBAH_EMAIL", clean_e or "-")
@@ -482,6 +528,7 @@ def change_username(old_username: str, new_username: str, new_full_name: str = N
                     if clean_email and str(u.get("email") or "").strip().lower() == clean_email:
                         return False, "Email sudah terdaftar pada akun lain."
             actual_old = target_u["username"]
+            old_email = str(target_u.get("email") or "").strip().lower()
             target_u["username"] = new_clean
             if clean_fname:
                 target_u["full_name"] = clean_fname
@@ -491,6 +538,8 @@ def change_username(old_username: str, new_username: str, new_full_name: str = N
                 else:
                     target_u.pop("email", None)
             storage.save_json(USERS_FILE, users)
+            if new_email is not None and old_email != (clean_email or ""):
+                _invalidate_user_otps(actual_old, old_email)
 
             if actual_old != new_clean:
                 prog_data = storage.load_json(progress.PROGRESS_FILE, {})
@@ -589,6 +638,10 @@ def change_username(old_username: str, new_username: str, new_full_name: str = N
 def list_users(actor):
     if not is_admin(actor):
         return []
+    try:
+        users = storage.load_json(USERS_FILE, [])
+    except StorageError:
+        return []
     return [
         {
             "username": u["username"],
@@ -600,7 +653,7 @@ def list_users(actor):
             "full_name": u.get("full_name", ""),
             "email": u.get("email", ""),
         }
-        for u in storage.load_json(USERS_FILE, [])
+        for u in users
     ]
 
 
@@ -667,6 +720,7 @@ def delete_user(actor, target: str):
             if user is None:
                 return False, "Pengguna tidak ditemukan."
             actual_uname = user["username"]
+            old_email = str(user.get("email") or "").strip().lower()
             if actor["username"].lower() == actual_uname.lower():
                 return False, "Anda tidak dapat menghapus akun sendiri."
             if user["role"] == "admin" and _count_admins(users) <= 1:
@@ -676,7 +730,14 @@ def delete_user(actor, target: str):
             progress.remove_user(actual_uname)
             quiz.remove_user(actual_uname)
             enrollment.remove_user(actual_uname)
-            _clear_user_locks(target, actual_uname, str(user.get("npm") or ""), str(user.get("email") or ""))
+            _invalidate_user_otps(actual_uname, old_email)
+            _clear_user_locks(
+                target,
+                actual_uname,
+                str(user.get("npm") or ""),
+                old_email,
+                str(user.get("full_name") or ""),
+            )
     except StorageError as e:
         return False, str(e)
     sessions.revoke_user(actual_uname)
@@ -810,7 +871,10 @@ def import_users_csv(actor, text: str):
 
 
 def list_students():
-    users = storage.load_json(USERS_FILE, [])
+    try:
+        users = storage.load_json(USERS_FILE, [])
+    except StorageError:
+        return []
     return [u["username"] for u in users if u["role"] == "mahasiswa"]
 
 
@@ -830,16 +894,19 @@ def validate_npm(npm: str, exclude_username: str = "") -> tuple[bool, str]:
 
 def set_user_npm(username: str, npm: str) -> tuple[bool, str]:
     clean = (npm or "").strip()
-    with storage.LOCK:
-        ok, msg = validate_npm(clean, exclude_username=username)
-        if not ok:
-            return False, msg
-        users = storage.load_json(USERS_FILE, [])
-        for u in users:
-            if u["username"].lower() == username.lower():
-                u["npm"] = clean
-                storage.save_json(USERS_FILE, users)
-                return True, "Login berhasil."
+    try:
+        with storage.LOCK:
+            ok, msg = validate_npm(clean, exclude_username=username)
+            if not ok:
+                return False, msg
+            users = storage.load_json(USERS_FILE, [])
+            for u in users:
+                if u["username"].lower() == username.lower():
+                    u["npm"] = clean
+                    storage.save_json(USERS_FILE, users)
+                    return True, "Login berhasil."
+    except StorageError as e:
+        return False, str(e)
     return False, "Pengguna tidak ditemukan."
 
 
@@ -918,6 +985,34 @@ def _hash_otp(otp_code: str, salt_hex: str) -> str:
     return hmac.new(key_bytes, otp_code.strip().encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+def _smtp_connect_and_login(smtp_host: str, smtp_port: int, smtp_user: str, smtp_pass: str):
+    """Buka koneksi SMTP SSL (port 465) atau STARTTLS (port lain) dan lakukan autentikasi."""
+    context = ssl.create_default_context()
+    if int(smtp_port) == 465:
+        server = smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=10, context=context)
+        server.__enter__()
+        try:
+            server.login(smtp_user, smtp_pass)
+            return server
+        except Exception:
+            server.__exit__(None, None, None)
+            raise
+    server = smtplib.SMTP(smtp_host, smtp_port, timeout=10)
+    server.__enter__()
+    try:
+        if hasattr(server, "ehlo"):
+            server.ehlo()
+        if not hasattr(server, "has_extn") or server.has_extn("starttls") or int(smtp_port) == 587:
+            server.starttls(context=context)
+            if hasattr(server, "ehlo"):
+                server.ehlo()
+        server.login(smtp_user, smtp_pass)
+        return server
+    except Exception:
+        server.__exit__(None, None, None)
+        raise
+
+
 def _send_otp_email(to_email: str, display_name: str, otp_code: str) -> tuple[bool, str]:
     """Kirim kode OTP 6 digit ke email pengguna melalui SMTP yang dikonfigurasi di services/settings.py."""
     cfg = settings.get_smtp_config()
@@ -930,6 +1025,7 @@ def _send_otp_email(to_email: str, display_name: str, otp_code: str) -> tuple[bo
     if not (smtp_host and smtp_user and smtp_pass):
         return False, "smtp_belum_diatur"
 
+    safe_name = html.escape(display_name)
     subject = "[UG-Stack] Kode OTP Reset Password (5 Menit)"
     plain_body = (
         f"Halo {display_name},\n\n"
@@ -942,7 +1038,7 @@ def _send_otp_email(to_email: str, display_name: str, otp_code: str) -> tuple[bo
         "<div style='font-family:Inter,system-ui,sans-serif;max-width:480px;padding:24px;"
         "border:1px solid #e4e4e7;border-radius:12px;color:#0f172a;background:#ffffff;'>\n"
         "<h2 style='margin:0 0 12px 0;font-size:18px;font-weight:600;'>Kode OTP Reset Password UG-Stack</h2>\n"
-        f"<p style='margin:0 0 16px 0;font-size:14px;color:#475569;'>Halo <b>{display_name}</b>, "
+        f"<p style='margin:0 0 16px 0;font-size:14px;color:#475569;'>Halo <b>{safe_name}</b>, "
         "masukkan kode verifikasi 6 digit berikut pada dialog Lupa Password:</p>\n"
         "<div style='padding:16px;background:#f4f4f5;border:1px solid #e4e4e7;border-radius:8px;"
         "text-align:center;font-family:monospace;font-size:28px;font-weight:700;letter-spacing:6px;'>\n"
@@ -957,20 +1053,39 @@ def _send_otp_email(to_email: str, display_name: str, otp_code: str) -> tuple[bo
         msg["To"] = to_email
         msg.set_content(plain_body)
         msg.add_alternative(html_body, subtype="html")
-        context = ssl.create_default_context()
-        if smtp_port == 465:
-            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=8, context=context) as server:
-                server.login(smtp_user, smtp_pass)
-                server.send_message(msg)
-        else:
-            with smtplib.SMTP(smtp_host, smtp_port, timeout=8) as server:
-                server.ehlo()
-                server.starttls(context=context)
-                server.login(smtp_user, smtp_pass)
-                server.send_message(msg)
+        with _smtp_connect_and_login(smtp_host, smtp_port, smtp_user, smtp_pass) as server:
+            server.send_message(msg)
         return True, "smtp"
-    except Exception:
+    except smtplib.SMTPAuthenticationError:
+        return False, "smtp_auth_gagal"
+    except (TimeoutError, socket.timeout):
+        return False, "smtp_timeout"
+    except (OSError, smtplib.SMTPException):
         return False, "smtp_gagal"
+
+
+def test_smtp_connection(actor) -> tuple[bool, str]:
+    """Uji koneksi & autentikasi SMTP aktif dari panel admin tanpa membocorkan kredensial."""
+    if not is_admin(actor):
+        return False, "Hanya admin yang boleh mengubah pengaturan."
+    cfg = settings.get_smtp_config()
+    smtp_host = cfg.get("smtp_host", "")
+    smtp_port = int(cfg.get("smtp_port") or 465)
+    smtp_user = cfg.get("smtp_user", "")
+    smtp_pass = cfg.get("smtp_password", "")
+    if not (smtp_host and smtp_user and smtp_pass):
+        return False, "Konfigurasi SMTP belum lengkap (isi host, port, email pengirim, dan App Password)."
+    try:
+        with _smtp_connect_and_login(smtp_host, smtp_port, smtp_user, smtp_pass) as server:
+            if hasattr(server, "noop"):
+                server.noop()
+        return True, f"Koneksi SMTP berhasil ({smtp_host}:{smtp_port})."
+    except smtplib.SMTPAuthenticationError:
+        return False, "Autentikasi SMTP ditolak. Periksa email pengirim dan App Password SMTP."
+    except (TimeoutError, socket.timeout):
+        return False, "Koneksi ke server SMTP timeout. Periksa host dan port SMTP."
+    except (OSError, smtplib.SMTPException):
+        return False, "Koneksi SMTP gagal. Periksa host, port, dan jaringan server."
 
 
 def request_password_otp(email: str, now: float = None) -> tuple[bool, str, dict | None]:
@@ -1005,10 +1120,11 @@ def request_password_otp(email: str, now: float = None) -> tuple[bool, str, dict
                     and float(r.get("expires_at", 0)) > now_ts
                     and int(r.get("attempts", 0)) < OTP_MAX_ATTEMPTS
                 ):
-                    elapsed = now_ts - float(r.get("created_ts", 0))
-                    if 0 <= elapsed < OTP_RESEND_COOLDOWN_SECONDS:
-                        wait_s = max(1, int(OTP_RESEND_COOLDOWN_SECONDS - elapsed))
-                        return False, f"Tunggu {wait_s} detik sebelum mengirim ulang kode OTP.", None
+                    if r.get("delivery") == "smtp":
+                        elapsed = now_ts - float(r.get("created_ts", 0))
+                        if 0 <= elapsed < OTP_RESEND_COOLDOWN_SECONDS:
+                            wait_s = max(1, int(OTP_RESEND_COOLDOWN_SECONDS - elapsed))
+                            return False, f"Tunggu {wait_s} detik sebelum mengirim ulang kode OTP.", None
                     r["used"] = True
 
             otp_code = f"{secrets.randbelow(1_000_000):06d}"
@@ -1063,6 +1179,7 @@ def request_password_otp(email: str, now: float = None) -> tuple[bool, str, dict
         "expires_in": OTP_EXPIRY_SECONDS,
         "cooldown": OTP_RESEND_COOLDOWN_SECONDS,
         "delivery": channel,
+        "sent": bool(sent),
     }
     if sent:
         return True, f"Kode OTP 6 digit telah dikirim ke {clean_email}. Berlaku selama 5 menit.", info
@@ -1070,6 +1187,18 @@ def request_password_otp(email: str, now: float = None) -> tuple[bool, str, dict
         return (
             True,
             f"Permintaan OTP untuk {clean_email} tercatat (berlaku 5 menit). Pengiriman email belum aktif karena SMTP lokal belum dikonfigurasi.",
+            info,
+        )
+    if channel == "smtp_auth_gagal":
+        return (
+            True,
+            f"Kode OTP dibuat, namun autentikasi SMTP ke {clean_email} ditolak. Periksa email pengirim dan App Password SMTP.",
+            info,
+        )
+    if channel == "smtp_timeout":
+        return (
+            True,
+            f"Kode OTP dibuat, namun koneksi ke server SMTP timeout saat mengirim ke {clean_email}. Coba lagi beberapa saat.",
             info,
         )
     return (
@@ -1160,7 +1289,12 @@ def verify_password_otp(
             target_rec["used"] = True
             target_rec["used_at"] = datetime.fromtimestamp(now_ts).isoformat(timespec="seconds")
             storage.save_json(RESET_REQUESTS_FILE, requests)
-            _clear_user_locks(actual_uname, clean_email, str(user.get("npm") or ""))
+            _clear_user_locks(
+                actual_uname,
+                clean_email,
+                str(user.get("npm") or ""),
+                str(user.get("full_name") or ""),
+            )
     except StorageError as e:
         return False, str(e)
 

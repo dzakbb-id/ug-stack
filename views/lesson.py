@@ -3,6 +3,7 @@ import flet as ft
 from components.i18n_ui import translate_tree
 from components.live import language_live_section, loading_row, r_doc, r_so, run_in_thread
 from components.ui import (
+    ANIM_FAST,
     DARK,
     GREEN,
     SIDEBAR,
@@ -113,6 +114,7 @@ def get_lesson_view(page: ft.Page, lang: dict, idx: int, mobile: bool, on_lesson
                     padding=ft.padding.symmetric(horizontal=12, vertical=8),
                     border_radius=8,
                     ink=True,
+                    animate=ANIM_FAST,
                     on_click=lambda e, i=i: on_lesson(key, i),
                 )
             )
@@ -220,7 +222,8 @@ def get_references_view(page: ft.Page, lang: dict, mobile: bool, on_lang):
         rows = []
         for syntax, desc in REFERENCE[key]:
             desc_en = translate(desc, "en").lower()
-            if kw and kw not in syntax.lower() and kw not in desc.lower() and kw not in desc_en:
+            desc_ja = translate(desc, "ja").lower()
+            if kw and kw not in syntax.lower() and kw not in desc.lower() and kw not in desc_en and kw not in desc_ja:
                 continue
             rows.append(
                 ft.Container(
@@ -331,7 +334,8 @@ def get_references_view(page: ft.Page, lang: dict, mobile: bool, on_lang):
                 ]
             translate_tree(results, getattr(page, "_ug_lang", "id"))
             try:
-                page.update()
+                if getattr(results, "page", None):
+                    results.update()
             except Exception:
                 pass
 

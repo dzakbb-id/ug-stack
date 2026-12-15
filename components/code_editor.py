@@ -49,13 +49,28 @@ def create_editor_section(on_tryit_click=None, ui_lang: str = "id", page=None, m
     from components.ui import keycap, page_pad
 
     samples = get_samples(ui_lang)
-    code_text = ft.Text(samples["HTML"], font_family="monospace", color="#E4E4E7", size=13, selectable=True)
+    code_switcher = ft.AnimatedSwitcher(
+        content=ft.Column(
+            [ft.Text(samples["HTML"], font_family="monospace", color="#E4E4E7", size=13, selectable=True)],
+            key="code_html",
+            spacing=0,
+        ),
+        transition=ft.AnimatedSwitcherTransition.FADE,
+        duration=180,
+        reverse_duration=120,
+        switch_in_curve=ft.AnimationCurve.EASE_OUT_CUBIC,
+        switch_out_curve=ft.AnimationCurve.DECELERATE,
+    )
     active_lang = {"value": "HTML"}
     file_label = ft.Text("HTML", size=11, font_family="monospace", weight=ft.FontWeight.W_600, color="#A1A1AA")
 
     def change_tab(lang):
         active_lang["value"] = lang
-        code_text.value = samples[lang]
+        code_switcher.content = ft.Column(
+            [ft.Text(samples[lang], font_family="monospace", color="#E4E4E7", size=13, selectable=True)],
+            key=f"code_{lang.lower()}",
+            spacing=0,
+        )
         file_label.value = lang
         for btn in tab_buttons.controls:
             if btn.text == lang:
@@ -65,8 +80,8 @@ def create_editor_section(on_tryit_click=None, ui_lang: str = "id", page=None, m
                 btn.bgcolor = ft.colors.SURFACE
                 btn.color = ft.colors.ON_SURFACE_VARIANT
         try:
-            if getattr(code_text, "page", None):
-                code_text.update()
+            if getattr(code_switcher, "page", None):
+                code_switcher.update()
                 file_label.update()
                 tab_buttons.update()
         except Exception:
@@ -173,7 +188,7 @@ def create_editor_section(on_tryit_click=None, ui_lang: str = "id", page=None, m
                                 border=ft.border.all(1, "#27272A"),
                                 padding=16,
                                 border_radius=8,
-                                content=ft.Column([code_text], spacing=0),
+                                content=code_switcher,
                             ),
                             ft.Row(
                                 [

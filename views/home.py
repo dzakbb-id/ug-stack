@@ -6,8 +6,10 @@ from components.code_editor import create_editor_section
 from components.live import community_feed, r_doc, r_so, source_panel
 from components.ui import (
     ACCENT,
+    ANIM_FAST,
     GREEN,
     LINK_COLOR,
+    attach_hover,
     card,
     chip,
     code_block,
@@ -284,17 +286,76 @@ def create_course_card(title, desc, color_bg, on_select_course=None, idx: int = 
     )
 
     if full_width:
-        return ft.Container(
+        return attach_hover(
+            ft.Container(
+                bgcolor=ft.colors.SURFACE,
+                padding=20,
+                border_radius=12,
+                border=ft.border.all(1, ft.colors.OUTLINE),
+                col={"xs": 12, "sm": 12, "md": 12, "lg": 12},
+                on_click=lambda e: on_select_course(title) if on_select_course else None,
+                ink=True,
+                tooltip=f"Pelajari {title}",
+                content=ft.Row(
+                    [
+                        ft.Row(
+                            [
+                                ft.Container(
+                                    width=40,
+                                    height=40,
+                                    bgcolor=ft.colors.SURFACE_VARIANT,
+                                    border=ft.border.all(1, ft.colors.OUTLINE),
+                                    border_radius=8,
+                                    alignment=ft.alignment.center,
+                                    content=lang_logo(title, 24),
+                                ),
+                                ft.Column(
+                                    [
+                                        ft.Row(
+                                            [
+                                                ft.Text(title, size=16, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                                                keycap(f"{idx:02d}"),
+                                                chip("Pustaka JavaScript"),
+                                            ],
+                                            spacing=8,
+                                            wrap=True,
+                                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                        ),
+                                        ft.Text(desc, color=ft.colors.ON_SURFACE_VARIANT, size=13),
+                                    ],
+                                    spacing=4,
+                                    expand=True,
+                                ),
+                            ],
+                            spacing=12,
+                            expand=True,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                        cta_row,
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    wrap=True,
+                    spacing=12,
+                ),
+            ),
+            lift=True,
+        )
+
+    return attach_hover(
+        ft.Container(
             bgcolor=ft.colors.SURFACE,
             padding=20,
             border_radius=12,
             border=ft.border.all(1, ft.colors.OUTLINE),
-            col={"xs": 12, "sm": 12, "md": 12, "lg": 12},
+            col={"xs": 12, "sm": 6, "md": 4, "lg": 3},
             on_click=lambda e: on_select_course(title) if on_select_course else None,
             ink=True,
             tooltip=f"Pelajari {title}",
-            content=ft.Row(
-                [
+            content=ft.Column(
+                horizontal_alignment=ft.CrossAxisAlignment.START,
+                spacing=12,
+                controls=[
                     ft.Row(
                         [
                             ft.Container(
@@ -306,71 +367,18 @@ def create_course_card(title, desc, color_bg, on_select_course=None, idx: int = 
                                 alignment=ft.alignment.center,
                                 content=lang_logo(title, 24),
                             ),
-                            ft.Column(
-                                [
-                                    ft.Row(
-                                        [
-                                            ft.Text(title, size=16, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
-                                            keycap(f"{idx:02d}"),
-                                            chip("Pustaka JavaScript"),
-                                        ],
-                                        spacing=8,
-                                        wrap=True,
-                                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                                    ),
-                                    ft.Text(desc, color=ft.colors.ON_SURFACE_VARIANT, size=13),
-                                ],
-                                spacing=4,
-                                expand=True,
-                            ),
+                            keycap(f"{idx:02d}"),
                         ],
-                        spacing=12,
-                        expand=True,
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
+                    ft.Text(title, size=17, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                    ft.Text(desc, color=ft.colors.ON_SURFACE_VARIANT, size=13),
                     cta_row,
                 ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                wrap=True,
-                spacing=12,
             ),
-        )
-
-    return ft.Container(
-        bgcolor=ft.colors.SURFACE,
-        padding=20,
-        border_radius=12,
-        border=ft.border.all(1, ft.colors.OUTLINE),
-        col={"xs": 12, "sm": 6, "md": 4, "lg": 3},
-        on_click=lambda e: on_select_course(title) if on_select_course else None,
-        ink=True,
-        tooltip=f"Pelajari {title}",
-        content=ft.Column(
-            horizontal_alignment=ft.CrossAxisAlignment.START,
-            spacing=12,
-            controls=[
-                ft.Row(
-                    [
-                        ft.Container(
-                            width=40,
-                            height=40,
-                            bgcolor=ft.colors.SURFACE_VARIANT,
-                            border=ft.border.all(1, ft.colors.OUTLINE),
-                            border_radius=8,
-                            alignment=ft.alignment.center,
-                            content=lang_logo(title, 24),
-                        ),
-                        keycap(f"{idx:02d}"),
-                    ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                ),
-                ft.Text(title, size=17, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
-                ft.Text(desc, color=ft.colors.ON_SURFACE_VARIANT, size=13),
-                cta_row,
-            ],
         ),
+        lift=True,
     )
 
 
@@ -726,6 +734,7 @@ def get_tutorials_view(page: ft.Page, mobile: bool, on_open_lang, on_roadmap):
             card(
                 col={"xs": 12, "sm": 6, "md": 4},
                 padding=0,
+                hoverable=True,
                 content=ft.Column(
                     [
                         ft.Container(
@@ -820,28 +829,31 @@ def get_roadmap_view(page: ft.Page, mobile: bool, on_open_lang):
         for n, (key, note) in enumerate(t["steps"], 1):
             lang = BY_KEY[key]
             steps.append(
-                ft.Container(
-                    padding=ft.padding.symmetric(vertical=8, horizontal=12),
-                    bgcolor=ft.colors.SURFACE_VARIANT,
-                    border=ft.border.all(1, ft.colors.OUTLINE),
-                    border_radius=8,
-                    content=ft.Row(
-                        [
-                            keycap(f"{n:02d}"),
-                            lang_logo(lang["key"], 20),
-                            ft.Column(
-                                [
-                                    ft.Text(lang["name"], size=14, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
-                                    ft.Text(note, size=12, color=ft.colors.ON_SURFACE_VARIANT),
-                                ],
-                                spacing=0,
-                                expand=True,
-                            ),
-                            ft.TextButton("Mulai ❯", on_click=lambda e, k=key: on_open_lang(k)),
-                        ],
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                        spacing=12,
+                attach_hover(
+                    ft.Container(
+                        padding=ft.padding.symmetric(vertical=8, horizontal=12),
+                        bgcolor=ft.colors.SURFACE_VARIANT,
+                        border=ft.border.all(1, ft.colors.OUTLINE),
+                        border_radius=8,
+                        content=ft.Row(
+                            [
+                                keycap(f"{n:02d}"),
+                                lang_logo(lang["key"], 20),
+                                ft.Column(
+                                    [
+                                        ft.Text(lang["name"], size=14, weight=ft.FontWeight.W_600, color=ft.colors.ON_SURFACE),
+                                        ft.Text(note, size=12, color=ft.colors.ON_SURFACE_VARIANT),
+                                    ],
+                                    spacing=0,
+                                    expand=True,
+                                ),
+                                ft.TextButton("Mulai ❯", on_click=lambda e, k=key: on_open_lang(k)),
+                            ],
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            spacing=12,
+                        ),
                     ),
+                    lift=False,
                 )
             )
         icon_name = _ROADMAP_ICONS.get(t["title"], ft.icons.ALT_ROUTE)

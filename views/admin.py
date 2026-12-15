@@ -1,3 +1,5 @@
+import threading
+
 import flet as ft
 
 from components.dashboard_theme import (
@@ -17,7 +19,7 @@ from components.dashboard_theme import (
     user_avatar_badge,
 )
 from components.i18n_ui import translate_tree
-from components.ui import GREEN, card, chip, dark_button, green_button, keycap, page_banner, pad, page_pad, section_heading
+from components.ui import ANIM_NORMAL, GREEN, card, chip, dark_button, green_button, keycap, page_banner, pad, page_pad, section_heading
 from content.languages import LANGS
 from services import audit, auth, backup, csv_io, quiz_admin, reports, settings
 from services.roles import ROLES, is_admin
@@ -335,6 +337,7 @@ def _tab_report(page, user, mobile, refresh):
                         spacing=8,
                     ),
                     padding=16,
+                    hoverable=True,
                 )
             )
         list_box.controls = cards or [ft.Text("Belum ada pengguna yang cocok.", size=13, color=TEXT_MUTED)]
@@ -548,7 +551,7 @@ def _tab_users(page, user, mobile, refresh):
             err = ft.Text("", color=ft.colors.ERROR, size=13)
 
             def go(e2):
-                ok, msg = auth.set_email(name, ef.value or "")
+                ok, msg = auth.set_email(name, ef.value or "", actor=user)
                 if ok:
                     _close(page)
                     page.show_snack(msg)
@@ -645,6 +648,26 @@ def _tab_users(page, user, mobile, refresh):
         )
 
     smtp_cfg = settings.get_smtp_config()
+    smtp_host_tf = ft.TextField(
+        label="Host SMTP",
+        value=smtp_cfg.get("smtp_host", "smtp.gmail.com"),
+        hint_text="smtp.gmail.com",
+        bgcolor=BG_CARD_ALT,
+        color=TEXT_PRIMARY,
+        border_color=BORDER_SUBTLE,
+        border_radius=8,
+        col={"xs": 12, "md": 3},
+    )
+    smtp_port_tf = ft.TextField(
+        label="Port SMTP (465 SSL / 587 TLS)",
+        value=str(smtp_cfg.get("smtp_port", 465)),
+        keyboard_type=ft.KeyboardType.NUMBER,
+        bgcolor=BG_CARD_ALT,
+        color=TEXT_PRIMARY,
+        border_color=BORDER_SUBTLE,
+        border_radius=8,
+        col={"xs": 12, "md": 2},
+    )
     smtp_user_tf = ft.TextField(
         label="Email pengirim SMTP",
         value=smtp_cfg.get("smtp_user", ""),
@@ -654,35 +677,108 @@ def _tab_users(page, user, mobile, refresh):
         color=TEXT_PRIMARY,
         border_color=BORDER_SUBTLE,
         border_radius=8,
-        col={"xs": 12, "md": 5},
+        col={"xs": 12, "md": 4},
     )
     smtp_pass_tf = ft.TextField(
         label="App Password SMTP",
-        value=smtp_cfg.get("smtp_password", ""),
+        value="",
+        hint_text="Tersimpan (kosongkan jika tidak diubah)"
+        if smtp_cfg.get("has_saved_password")
+        else "Masukkan App Password SMTP",
         password=True,
         can_reveal_password=True,
         bgcolor=BG_CARD_ALT,
         color=TEXT_PRIMARY,
         border_color=BORDER_SUBTLE,
         border_radius=8,
-        col={"xs": 12, "md": 5},
+        col={"xs": 12, "md": 3},
     )
+    smtp_status = ft.Text("", size=12, color=TEXT_MUTED)
+    smtp_state = {"testing": False}
+    test_smtp_btn = _dark_outlined_btn("Tes SMTP", None, icon=ft.icons.VERIFIED_OUTLINED)
 
     def save_smtp(e=None):
-        ok_s, msg_s = settings.set_smtp_config(user, smtp_user_tf.value or "", smtp_pass_tf.value or "")
+        ok_s, msg_s = settings.set_smtp_config(
+            user,
+            smtp_user_tf.value or "",
+            smtp_pass_tf.value or "",
+            smtp_host=smtp_host_tf.value or "",
+            smtp_port=smtp_port_tf.value or "",
+        )
         page.show_snack(msg_s)
-        refresh()
+        if ok_s:
+            refresh()
+        else:
+            smtp_status.value = msg_s
+            smtp_status.color = ft.colors.ERROR
+            translate_tree(smtp_status, getattr(page, "_ug_lang", "id"))
+            try:
+                if getattr(smtp_status, "page", None):
+                    smtp_status.update()
+            except Exception:
+                pass
+
+    def test_smtp(e=None):
+        if smtp_state["testing"]:
+            return
+        smtp_state["testing"] = True
+        test_smtp_btn.disabled = True
+        smtp_status.value = "Menguji koneksi SMTP..."
+        smtp_status.color = TEXT_MUTED
+        cur_lang = getattr(page, "_ug_lang", "id")
+        translate_tree(smtp_status, cur_lang)
+        try:
+            if getattr(smtp_status, "page", None):
+                smtp_status.update()
+                test_smtp_btn.update()
+        except Exception:
+            pass
+
+        def _finish(ok_t, msg_t):
+            smtp_state["testing"] = False
+            test_smtp_btn.disabled = False
+            smtp_status.value = msg_t
+            smtp_status.color = GREEN if ok_t else ft.colors.ERROR
+            translate_tree(smtp_status, getattr(page, "_ug_lang", "id"))
+            try:
+                if getattr(smtp_status, "page", None):
+                    smtp_status.update()
+                if getattr(test_smtp_btn, "page", None):
+                    test_smtp_btn.update()
+            except Exception:
+                pass
+
+        if isinstance(page, ft.Page):
+            def _worker():
+                ok_t, msg_t = auth.test_smtp_connection(user)
+                _finish(ok_t, msg_t)
+
+            threading.Thread(target=_worker, daemon=True).start()
+        else:
+            ok_t, msg_t = auth.test_smtp_connection(user)
+            _finish(ok_t, msg_t)
+
+    test_smtp_btn.on_click = test_smtp
+    smtp_badge = chip("SMTP aktif" if smtp_cfg.get("configured") else "SMTP belum dikonfigurasi")
 
     smtp_section = glass_card(
         ft.Column(
             [
                 ft.Row(
                     [
-                        ft.Icon(ft.icons.MARK_EMAIL_READ_OUTLINED, size=18, color=TEXT_MUTED),
-                        ft.Text("Pengiriman OTP Email (SMTP)", size=15, weight=ft.FontWeight.W_600, color=TEXT_PRIMARY),
+                        ft.Row(
+                            [
+                                ft.Icon(ft.icons.MARK_EMAIL_READ_OUTLINED, size=18, color=TEXT_MUTED),
+                                ft.Text("Pengiriman OTP Email (SMTP)", size=15, weight=ft.FontWeight.W_600, color=TEXT_PRIMARY),
+                            ],
+                            spacing=8,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                        smtp_badge,
                     ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    wrap=True,
                     spacing=8,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
                 ft.Text(
                     "Digunakan untuk mengirim kode OTP 6 digit (batas waktu 5 menit) saat mahasiswa atau dosen memilih Lupa Password.",
@@ -691,15 +787,23 @@ def _tab_users(page, user, mobile, refresh):
                 ),
                 ft.ResponsiveRow(
                     [
+                        smtp_host_tf,
+                        smtp_port_tf,
                         smtp_user_tf,
                         smtp_pass_tf,
-                        ft.Container(
-                            col={"xs": 12, "md": 2},
-                            content=green_button("Simpan SMTP", save_smtp),
-                        ),
                     ],
                     spacing=8,
                     run_spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                ft.Row(
+                    [
+                        green_button("Simpan SMTP", save_smtp),
+                        test_smtp_btn,
+                        smtp_status,
+                    ],
+                    wrap=True,
+                    spacing=8,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
             ],

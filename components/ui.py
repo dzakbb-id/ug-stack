@@ -10,6 +10,40 @@ DARK = ft.colors.PRIMARY
 LIGHT_GREEN = ft.colors.SURFACE_VARIANT
 SIDEBAR = ft.colors.SURFACE
 
+ANIM_FAST = ft.animation.Animation(160, ft.AnimationCurve.EASE_OUT_CUBIC)
+ANIM_NORMAL = ft.animation.Animation(220, ft.AnimationCurve.EASE_OUT_CUBIC)
+ANIM_SMOOTH = ft.animation.Animation(250, ft.AnimationCurve.DECELERATE)
+
+
+def attach_hover(
+    ctrl: ft.Container,
+    default_border=ft.colors.OUTLINE,
+    hover_border=ft.colors.PRIMARY,
+    default_bg=None,
+    hover_bg=None,
+    lift: bool = False,
+) -> ft.Container:
+    ctrl.animate = ANIM_FAST
+    if lift:
+        ctrl.animate_scale = ANIM_FAST
+        ctrl.scale = ft.transform.Scale(1.0)
+
+    def _on_hover(e):
+        hovered = str(getattr(e, "data", "")).lower() == "true"
+        ctrl.border = ft.border.all(1, hover_border if hovered else default_border)
+        if default_bg is not None and hover_bg is not None:
+            ctrl.bgcolor = hover_bg if hovered else default_bg
+        if lift:
+            ctrl.scale = ft.transform.Scale(1.01 if hovered else 1.0)
+        try:
+            if getattr(ctrl, "page", None):
+                ctrl.update()
+        except Exception:
+            pass
+
+    ctrl.on_hover = _on_hover
+    return ctrl
+
 LOGO_URLS = {
     "HTML": "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg",
     "html": "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg",
@@ -158,8 +192,8 @@ def dark_button(text: str, on_click, **kw) -> ft.ElevatedButton:
     return ft.ElevatedButton(text, bgcolor=ft.colors.SURFACE, color=ft.colors.ON_SURFACE, on_click=on_click, **kw)
 
 
-def card(content, col=None, bg=ft.colors.SURFACE, padding=20, on_click=None) -> ft.Container:
-    return ft.Container(
+def card(content, col=None, bg=ft.colors.SURFACE, padding=20, on_click=None, hoverable: bool = None) -> ft.Container:
+    c = ft.Container(
         content=content,
         col=col,
         bgcolor=bg,
@@ -168,7 +202,11 @@ def card(content, col=None, bg=ft.colors.SURFACE, padding=20, on_click=None) -> 
         border=ft.border.all(1, ft.colors.OUTLINE),
         on_click=on_click,
         ink=bool(on_click),
+        animate=ANIM_FAST,
     )
+    if hoverable is True or (hoverable is None and on_click is not None):
+        attach_hover(c, default_border=ft.colors.OUTLINE, hover_border=ft.colors.PRIMARY, lift=True)
+    return c
 
 
 def code_block(page: ft.Page, code: str, title: str = "Contoh kode") -> ft.Container:

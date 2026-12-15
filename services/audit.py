@@ -22,7 +22,10 @@ def log(actor: str, action: str, detail: str = "") -> None:
 
 def list_logs(page: int = 1, per_page: int = 10, keyword: str = ""):
     """Terbaru dulu. Mengembalikan (daftar_halaman, total_halaman, total_cocok)."""
-    entries = storage.load_json(LOG_FILE, [])
+    try:
+        entries = storage.load_json(LOG_FILE, [])
+    except storage.StorageError:
+        return [], 1, 0
     kw = (keyword or "").strip().lower()
     per_page = max(1, per_page)
     skip = (max(1, page) - 1) * per_page

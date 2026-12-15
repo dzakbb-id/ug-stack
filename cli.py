@@ -211,9 +211,9 @@ def proses_daftar(io: Console) -> None:
 def proses_lupa_password(io: Console) -> None:
     """Reset password mandiri (mahasiswa/dosen) menggunakan kode OTP 6 digit via email (batas 5 menit)."""
     email = io.ask("Alamat email terdaftar: ")
-    ok, msg, _ = auth.request_password_otp(email)
+    ok, msg, info = auth.request_password_otp(email)
     io.say(("[OK] " if ok else "[GAGAL] ") + msg)
-    if not ok:
+    if not ok or (isinstance(info, dict) and info.get("delivery") != "smtp"):
         return
     otp = io.ask("Kode OTP 6 digit (berlaku 5 menit): ")
     new_pw = io.ask("Password baru (min. 8, huruf + angka): ")
