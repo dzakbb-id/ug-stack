@@ -1,5 +1,10 @@
 <div class="stack">
-  <div class="card-alt stack-sm">
+  <div class="terminal-steps" aria-hidden="true">
+    <div class="terminal-step is-done" translate="no">01 // EMAIL OK</div>
+    <div class="terminal-step is-active" translate="no">02 // VERIFY OTP</div>
+  </div>
+
+  <div class="card-alt stack-sm" style="padding:14px">
     <div class="row-wrap">
       <span class="keycap">{{ t("MASA BERLAKU 5 MENIT") }}</span>
       <span class="keycap">{{ t("MAKS. 5 PERCOBAAN") }}</span>
@@ -8,31 +13,35 @@
   </div>
 
   {% if error %}
-  <div class="alert alert-err">{{ t(error) }}</div>
+  <div class="alert alert-err" role="alert">{{ t(error) }}</div>
   {% endif %}
 
-  <form hx-post="/forgot-password/verify" hx-target="#forgot-flow-box" hx-swap="innerHTML" class="stack">
+  <form hx-post="/forgot-password/verify" hx-target="#forgot-flow-box" hx-swap="innerHTML" class="terminal-form stack">
     <input type="hidden" name="email" value="{{ email }}">
     <div class="field">
       <label for="otp-code-input" class="field-label">{{ t("Kode OTP 6 digit") }}</label>
-      <input id="otp-code-input" type="text" name="otp_code" class="input mono" maxlength="6" placeholder="123456" inputmode="numeric" required autofocus>
+      <input id="otp-code-input" type="text" name="otp_code" class="input mono terminal-otp-input" maxlength="6" placeholder="123456" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" required autofocus>
     </div>
     <div class="field">
       <label for="otp-new-pw" class="field-label">{{ t("Password baru (min. 8 karakter, huruf + angka)") }}</label>
-      <input id="otp-new-pw" type="password" name="new_password" class="input" required>
+      <input id="otp-new-pw" type="password" name="new_password" class="input" autocomplete="new-password" required>
     </div>
     <div class="field">
       <label for="otp-conf-pw" class="field-label">{{ t("Konfirmasi password baru") }}</label>
-      <input id="otp-conf-pw" type="password" name="confirm_password" class="input" required>
+      <input id="otp-conf-pw" type="password" name="confirm_password" class="input" autocomplete="new-password" required>
     </div>
-    <button type="submit" data-loading-btn class="btn btn-primary" style="width:100%"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Verifikasi & Simpan") }}</span></button>
+    <button type="submit" data-loading-btn class="btn btn-primary terminal-submit">
+      <span class="btn-spinner" aria-hidden="true"></span>
+      <span>{{ t("Verifikasi & Simpan") }}</span>
+    </button>
   </form>
 
   <div class="row-between">
     <form hx-post="/forgot-password/request" hx-target="#forgot-flow-box" hx-swap="innerHTML" style="margin:0">
       <input type="hidden" name="email" value="{{ email }}">
-      <button type="submit" class="btn btn-secondary btn-sm" {% if cooldown and cooldown > 0 %}data-cooldown="{{ cooldown }}" data-label="{{ t('Kirim ulang kode') }}"{% endif %}>
-        {{ t("Kirim ulang kode") }}
+      <button type="submit" data-loading-btn class="btn btn-secondary btn-sm" {% if cooldown and cooldown > 0 %}data-cooldown="{{ cooldown }}" data-label="{{ t('Kirim ulang kode') }}"{% endif %}>
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span data-btn-label>{{ t("Kirim ulang kode") }}</span>
       </button>
     </form>
     <button type="button" class="btn btn-ghost btn-sm" hx-get="/forgot-password?email={{ email|urlencode }}&step=1" hx-target="#forgot-flow-box" hx-swap="innerHTML">

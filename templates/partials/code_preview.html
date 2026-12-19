@@ -1,31 +1,51 @@
 {% from 'partials/icons.html' import svg_icon %}
-<div class="stack">
-  <div class="row-wrap">
-    {% for tab in home_tabs %}
-    <button type="button"
-      class="tab-btn {% if tab == active_tab %}is-active{% endif %}"
-      hx-get="/partials/code-preview?tab={{ tab|urlencode }}"
-      hx-target="#code-preview-box"
-      hx-swap="innerHTML">{{ tab }}</button>
-    {% endfor %}
+{% set file_map = {'HTML': 'index.html', 'CSS': 'styles.css', 'JavaScript': 'app.js', 'Python': 'main.py', 'SQL': 'query.sql'} %}
+{% set file_label = file_map.get(active_tab, 'snippet.txt') %}
+{% set code_param = encoded_code if (encoded_code is defined and encoded_code) else (sample_code|urlencode) %}
+<div class="code-editor-card">
+  <div class="row-between">
+    <div class="code-editor-tabs" role="tablist" aria-label="{{ t('Contoh Kode') }}">
+      {% for tab in home_tabs %}
+      <button
+        type="button"
+        role="tab"
+        aria-selected="{{ 'true' if tab == active_tab else 'false' }}"
+        class="tab-btn btn-compact {% if tab == active_tab %}is-active{% endif %}"
+        hx-get="/partials/code-preview?tab={{ tab|urlencode }}"
+        hx-target="#code-preview-box"
+        hx-swap="innerHTML"
+        translate="no">{{ tab }}</button>
+      {% endfor %}
+    </div>
+    <span class="keycap">SANDBOX</span>
   </div>
-  <div class="card stack">
-    <div class="row-between">
-      <div class="row">
-        {{ svg_icon('terminal') }}
-        <strong style="font-size:15px">{{ t("Contoh Kode") }}</strong>
+
+  <div class="code-block">
+    <div class="code-block-head">
+      <div class="code-editor-chrome">
+        <span class="code-editor-dots" aria-hidden="true">
+          <span class="code-editor-dot is-live"></span>
+          <span class="code-editor-dot"></span>
+          <span class="code-editor-dot"></span>
+        </span>
+        <span class="code-editor-file" translate="no">{{ file_label }}</span>
       </div>
-      <span class="keycap">{{ active_tab }}</span>
+      <button
+        type="button"
+        class="copy-btn"
+        data-copy="{{ sample_code|e }}"
+        data-copied-label="{{ t('Disalin') }}"
+        data-copied-toast="{{ t('Kode disalin ke clipboard.') }}">{{ t("Salin kode") }}</button>
     </div>
-    <div class="code-block">
-      <div class="code-block-head">
-        <span>{{ active_tab }}</span>
-        <button type="button" class="copy-btn" data-copy="{{ sample_code|e }}">{{ t("Salin kode") }}</button>
-      </div>
-      <pre><code>{{ sample_code }}</code></pre>
+
+    <div class="code-editor-stage" data-code-typing data-code-lang="{{ active_tab }}">
+      <pre class="code-editor-ghost" aria-hidden="true"><code data-code-source>{{ sample_code }}</code></pre>
+      <pre class="code-editor-live"><code data-code-live>{{ sample_code }}</code></pre>
     </div>
-    <div>
-      <a href="/tryit?lang={{ active_tab|urlencode }}&code={{ (encoded_code or '') }}" class="btn btn-primary">{{ t("Coba Sendiri ❯") }}</a>
-    </div>
+  </div>
+
+  <div class="code-editor-foot">
+    <span class="text-xs muted mono" translate="no">{{ active_tab }} // {{ file_label }}</span>
+    <a href="/tryit?lang={{ active_tab|urlencode }}&code={{ code_param }}" class="btn btn-primary btn-sm">{{ t("Coba Sendiri ❯") }}</a>
   </div>
 </div>

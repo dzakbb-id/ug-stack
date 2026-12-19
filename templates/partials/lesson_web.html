@@ -1,6 +1,6 @@
 <div class="stack">
   {% if about_pair %}
-  <div class="card stack-sm">
+  <div class="card stack-sm" data-reveal>
     <div class="row-between">
       <strong style="font-size:16px">{{ t("Ringkasan") }} {{ lang_obj.name }}</strong>
       <span class="keycap">LOCAL</span>
@@ -10,7 +10,7 @@
   {% endif %}
 
   {% if wiki and wiki.summary %}
-  <div class="card stack-sm">
+  <div class="card stack-sm" data-reveal>
     <div class="row-between">
       <strong style="font-size:16px">Wikipedia — {{ wiki.title or lang_obj.name }}</strong>
       <span class="keycap">{{ wiki_src }}</span>
@@ -23,7 +23,7 @@
   {% endif %}
 
   <div class="grid grid-2">
-    <div class="card stack-sm">
+    <div class="card stack-sm" data-reveal>
       <div class="row-between">
         <strong>MDN Web Docs</strong>
         <span class="keycap">{{ mdn_src }}</span>
@@ -40,7 +40,7 @@
       {% endif %}
     </div>
 
-    <div class="card stack-sm">
+    <div class="card stack-sm" data-reveal>
       <div class="row-between">
         <strong>Stack Overflow</strong>
         <span class="keycap">{{ so_src }}</span>
@@ -59,7 +59,7 @@
   </div>
 
   {% if res_rows %}
-  <div class="card stack-sm">
+  <div class="card stack-sm" data-reveal>
     <strong style="font-size:15px">{{ t("Sumber Belajar Tepercaya") }}</strong>
     <div class="stack-xs">
       {% for name, url, id_desc, _ in res_rows %}

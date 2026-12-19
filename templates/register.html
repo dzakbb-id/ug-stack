@@ -3,47 +3,61 @@
 
 {% block content %}
 <div class="container">
-  <div class="auth-wrap card stack">
-    <div class="stack-xs">
-      <h1 style="margin:0;font-size:24px">{{ t("Daftar Akun Mahasiswa") }}</h1>
-      <p class="muted text-sm" style="margin:0">{{ t("Isi Nama Lengkap, NPM, email aktif (untuk pemulihan password OTP), dan password.") }}</p>
+  <div class="auth-wrap terminal-card" data-reveal>
+    <div class="terminal-head">
+      <div class="terminal-head-left">
+        <span class="terminal-dots" aria-hidden="true">
+          <span class="terminal-dot is-ok"></span>
+          <span class="terminal-dot"></span>
+          <span class="terminal-dot"></span>
+        </span>
+        <span class="terminal-title" translate="no">&gt;_ AUTH // REGISTER</span>
+      </div>
+      <span class="terminal-status" translate="no">{{ 'OPEN' if reg_open else 'LOCKED' }}</span>
     </div>
 
-    {% if not reg_open %}
-    <div class="alert alert-warn">{{ t("Pendaftaran mandiri sedang ditutup oleh admin.") }}</div>
-    {% endif %}
+    <div class="terminal-body">
+      <div class="stack-xs">
+        <h1 class="terminal-heading">{{ t("Daftar Akun Mahasiswa") }}</h1>
+        <p class="muted text-sm" style="margin:0">{{ t("Isi Nama Lengkap, NPM, email aktif (untuk pemulihan password OTP), dan password.") }}</p>
+      </div>
 
-    {% if error %}
-    <div class="alert alert-err">{{ t(error) }}</div>
-    {% endif %}
+      {% if not reg_open %}
+      <div class="alert alert-warn" role="status">{{ t("Pendaftaran mandiri sedang ditutup oleh admin.") }}</div>
+      {% endif %}
 
-    {% if reg_open %}
-    <form method="post" action="/register" class="stack">
-      <div class="field">
-        <label for="reg-fullname" class="field-label">{{ t("Nama Lengkap Mahasiswa (wajib)") }}</label>
-        <input id="reg-fullname" type="text" name="full_name" value="{{ form_data.full_name or '' }}" class="input" required autofocus>
-      </div>
-      <div class="field">
-        <label for="reg-npm" class="field-label">{{ t("NPM Mahasiswa (wajib)") }}</label>
-        <input id="reg-npm" type="text" name="npm" value="{{ form_data.npm or '' }}" class="input mono" required>
-      </div>
-      <div class="field">
-        <label for="reg-email" class="field-label">{{ t("Email aktif (wajib untuk OTP lupa password)") }}</label>
-        <input id="reg-email" type="email" name="email" value="{{ form_data.email or '' }}" class="input" placeholder="nama@student.gunadarma.ac.id" required>
-      </div>
-      <div class="field">
-        <label for="reg-pw" class="field-label">{{ t("Password") }}</label>
-        <input id="reg-pw" type="password" name="password" class="input" required>
-      </div>
-      <div class="field">
-        <label for="reg-conf" class="field-label">{{ t("Konfirmasi password") }}</label>
-        <input id="reg-conf" type="password" name="confirm" class="input" required>
-      </div>
-      <button type="submit" class="btn btn-primary btn-lg" style="width:100%">{{ t("Daftar") }}</button>
-    </form>
-    {% endif %}
+      {% if error %}
+      <div class="alert alert-err" role="alert">{{ t(error) }}</div>
+      {% endif %}
 
-    <div class="stack-sm" style="align-items:center">
+      {% if reg_open %}
+      <form method="post" action="/register" class="terminal-form stack">
+        <div class="field">
+          <label for="reg-fullname" class="field-label">{{ t("Nama Lengkap Mahasiswa (wajib)") }}</label>
+          <input id="reg-fullname" type="text" name="full_name" value="{{ form_data.full_name or '' }}" class="input" autocomplete="name" required autofocus>
+        </div>
+        <div class="field">
+          <label for="reg-npm" class="field-label">{{ t("NPM Mahasiswa (wajib)") }}</label>
+          <input id="reg-npm" type="text" name="npm" value="{{ form_data.npm or '' }}" class="input mono" autocomplete="username" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label for="reg-email" class="field-label">{{ t("Email aktif (wajib untuk OTP lupa password)") }}</label>
+          <input id="reg-email" type="email" name="email" value="{{ form_data.email or '' }}" class="input mono" autocomplete="email" spellcheck="false" placeholder="nama@student.gunadarma.ac.id" required>
+        </div>
+        <div class="field">
+          <label for="reg-pw" class="field-label">{{ t("Password") }}</label>
+          <input id="reg-pw" type="password" name="password" class="input" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="reg-conf" class="field-label">{{ t("Konfirmasi password") }}</label>
+          <input id="reg-conf" type="password" name="confirm" class="input" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary terminal-submit">{{ t("Daftar") }}</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="terminal-foot">
       <a href="/login?role=mahasiswa" class="btn btn-ghost btn-sm">{{ t("Sudah punya akun? Masuk") }}</a>
       <a href="/" class="btn btn-ghost btn-sm">❮ {{ t("Kembali ke Beranda") }}</a>
     </div>

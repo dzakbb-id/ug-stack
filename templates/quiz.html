@@ -11,7 +11,7 @@
         <span class="chip chip-ok">{{ t("Level") }}: {{ level_name }}</span>
         <div class="row-wrap" role="group" aria-label="{{ t('Pilih Tingkat Kesulitan') }}">
           {% for lk, ll in level_meta %}
-          <a href="/quiz/{{ lang_obj.key }}?level={{ lk }}" class="tab-btn {% if lk == level_key %}is-active{% endif %}" style="min-height:28px;padding:3px 8px;font-size:12px">{{ ll }}</a>
+          <a href="/quiz/{{ lang_obj.key }}?level={{ lk }}" class="tab-btn btn-compact {% if lk == level_key %}is-active{% endif %}">{{ ll }}</a>
           {% endfor %}
         </div>
       </div>
@@ -84,7 +84,7 @@
           <span id="quiz-pos-label" class="keycap">1 / {{ questions|length }}</span>
           <button type="button" id="quiz-next-btn" class="btn btn-secondary">{{ t("Selanjutnya ❯") }}</button>
         </div>
-        <button type="submit" id="quiz-submit-btn" class="btn btn-secondary">{{ t("Periksa jawaban") }}</button>
+        <button type="submit" id="quiz-submit-btn" data-loading-btn class="btn btn-secondary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Periksa jawaban") }}</span></button>
       </div>
     </form>
 

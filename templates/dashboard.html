@@ -10,8 +10,8 @@
       <div class="lang-logo-box" style="width:48px;height:48px">{{ svg_icon('user') }}</div>
       {% endif %}
       <div class="stack-xs">
-        <h1>{{ t("Dasbor") }} — {{ user_label }}</h1>
-        <p>
+        <h1 data-reveal="line">{{ t("Dasbor") }} — {{ user_label }}</h1>
+        <p data-reveal="line">
           <span class="keycap">{{ user.role }}</span>
           {% if user.npm %}<span class="keycap">NPM {{ user.npm }}</span>{% endif %}
           {% if user.email %}<span class="muted text-xs">{{ user.email }}</span>{% endif %}
@@ -89,7 +89,7 @@
       hx-swap="innerHTML"
       class="grid grid-4"
       style="align-items:end">
-      <div class="field" style="grid-column:span 2">
+      <div class="field field-span-2">
         <label for="mod-judul" class="field-label">{{ t("Judul Modul") }}</label>
         <input id="mod-judul" type="text" name="judul" value="{{ edit_module.judul if edit_module else '' }}" class="input" required>
       </div>
@@ -113,12 +113,12 @@
         <label for="mod-durasi" class="field-label">{{ t("Durasi (menit)") }}</label>
         <input id="mod-durasi" type="number" name="durasi" min="5" max="600" value="{{ edit_module.durasi if edit_module else 45 }}" class="input mono" required>
       </div>
-      <div class="field" style="grid-column:span 2">
+      <div class="field field-span-2">
         <label for="mod-desc" class="field-label">{{ t("Deskripsi") }}</label>
         <input id="mod-desc" type="text" name="deskripsi" value="{{ edit_module.deskripsi if edit_module else '' }}" class="input">
       </div>
       <div>
-        <button type="submit" class="btn btn-primary" style="width:100%">{{ t("Simpan Perubahan") if edit_module else t("Tambah Modul") }}</button>
+        <button type="submit" data-loading-btn class="btn btn-primary" style="width:100%"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Simpan Perubahan") if edit_module else t("Tambah Modul") }}</span></button>
       </div>
     </form>
   </div>

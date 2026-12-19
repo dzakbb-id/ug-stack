@@ -4,10 +4,10 @@
   <div class="container">
     <div class="row-between">
       <div class="row">
-        <div class="lang-logo-box"><img src="{{ logo_for(lang_obj.key) }}" alt="{{ lang_obj.name }}"></div>
+        <div class="lang-logo-box"><img src="{{ logo_for(lang_obj.key) }}" alt="{{ lang_obj.name }}" width="24" height="24"></div>
         <div class="stack-xs">
-          <h1>{{ t("Referensi") }} {{ lang_obj.name }}</h1>
-          <p>{{ t("Tabel sintaks ringkas dan pencarian dokumentasi resmi.") }}</p>
+          <h1 data-reveal="line">{{ t("Referensi") }} {{ lang_obj.name }}</h1>
+          <p data-reveal="line">{{ t("Tabel sintaks ringkas dan pencarian dokumentasi resmi.") }}</p>
         </div>
       </div>
       <a href="/lesson/{{ lang_obj.key }}/0" class="btn btn-secondary">{{ t("Buka Tutorial") }}</a>
@@ -30,6 +30,7 @@
       name="q"
       value="{{ filter_q }}"
       class="input"
+      autocomplete="off"
       placeholder="{{ t('Ketik kata kunci sintaks atau deskripsi...') }}"
       hx-get="/partials/ref-filter/{{ lang_obj.key }}"
       hx-trigger="keyup changed delay:200ms"
@@ -42,7 +43,7 @@
   </div>
 
   <div id="ref-web-wrap" hx-get="/partials/ref-web/{{ lang_obj.key }}" hx-trigger="load" hx-swap="innerHTML">
-    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% include 'partials/skeleton_cards.html' %}
+    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% set rows_per_card = 3 %}{% include 'partials/skeleton_cards.html' %}
   </div>
 </div>
 {% endblock %}

@@ -3,8 +3,8 @@
 {% block content %}
 <div class="page-banner">
   <div class="container">
-    <h1>{{ t("Pencarian") }}</h1>
-    <p>{{ t("Cari bahasa, topik, atau sintaks di materi bawaan dan dokumentasi web.") }}</p>
+    <h1 data-reveal="line">{{ t("Pencarian") }}</h1>
+    <p data-reveal="line">{{ t("Cari bahasa, topik, atau sintaks di materi bawaan dan dokumentasi web.") }}</p>
   </div>
 </div>
 
@@ -72,7 +72,7 @@
   {% endif %}
 
   <div id="search-web-results" hx-get="/partials/search-web?q={{ query|urlencode }}" hx-trigger="load" hx-swap="innerHTML">
-    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% include 'partials/skeleton_cards.html' %}
+    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% set rows_per_card = 3 %}{% include 'partials/skeleton_cards.html' %}
   </div>
   {% endif %}
 </div>

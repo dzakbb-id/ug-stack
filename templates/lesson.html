@@ -5,10 +5,10 @@
   <div class="container">
     <div class="row-between">
       <div class="row">
-        <div class="lang-logo-box"><img src="{{ logo_for(lang_obj.key) }}" alt="{{ lang_obj.name }}"></div>
+        <div class="lang-logo-box"><img src="{{ logo_for(lang_obj.key) }}" alt="{{ lang_obj.name }}" width="24" height="24"></div>
         <div class="stack-xs">
-          <h1>{{ t("Tutorial") }} {{ lang_obj.name }}</h1>
-          <p>{{ t("Pelajaran") }} {{ idx + 1 }} {{ t("dari") }} {{ lessons|length }}: {{ t(lesson.title) }}</p>
+          <h1 data-reveal="line">{{ t("Tutorial") }} {{ lang_obj.name }}</h1>
+          <p data-reveal="line">{{ t("Pelajaran") }} {{ idx + 1 }} {{ t("dari") }} {{ lessons|length }}: {{ t(lesson.title) }}</p>
         </div>
       </div>
       <div class="row-wrap">
@@ -55,14 +55,14 @@
         <h2 style="margin:0;font-size:22px;font-weight:700">{{ t(lesson.title) }}</h2>
 
         {% for p in paragraphs %}
-        <p style="margin:0;font-size:15px;line-height:1.65">{{ t(p) }}</p>
+        <p class="prose-body">{{ t(p) }}</p>
         {% endfor %}
 
         {% if lesson.code %}
         <div class="code-block">
           <div class="code-block-head">
             <span>{{ lang_obj.name }} — {{ t(lesson.title) }}</span>
-            <button type="button" class="copy-btn" data-copy="{{ lesson.code|e }}">{{ t("Salin kode") }}</button>
+            <button type="button" class="copy-btn" data-copy="{{ lesson.code|e }}" data-copied-label="{{ t('Disalin') }}" data-copied-toast="{{ t('Kode disalin ke clipboard.') }}">{{ t("Salin kode") }}</button>
           </div>
           <pre><code>{{ lesson.code }}</code></pre>
         </div>
@@ -88,13 +88,9 @@
       </article>
 
       <div id="lesson-web-panel" hx-get="/partials/lesson-web/{{ lang_obj.key }}" hx-trigger="load" hx-swap="innerHTML">
-        {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% include 'partials/skeleton_cards.html' %}
+        {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% set rows_per_card = 3 %}{% set show_summary = true %}{% include 'partials/skeleton_cards.html' %}
       </div>
     </div>
   </div>
 </div>
-
-<style>
-@media (min-width: 769px) { .desktop-hide { display: none; } }
-</style>
 {% endblock %}

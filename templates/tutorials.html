@@ -2,8 +2,8 @@
 {% block content %}
 <div class="page-banner">
   <div class="container">
-    <h1>{{ t("Tutorial UG-Stack") }}</h1>
-    <p>{{ t("Pilih bahasa, belajar bertahap, lalu uji dengan quiz.") }}</p>
+    <h1 data-reveal="line">{{ t("Tutorial UG-Stack") }}</h1>
+    <p data-reveal="line">{{ t("Pilih bahasa, belajar bertahap, lalu uji dengan quiz.") }}</p>
   </div>
 </div>
 
@@ -18,7 +18,7 @@
     <div class="card card-interactive" data-reveal style="padding:0;overflow:hidden;display:flex;flex-direction:column">
       <div style="background:var(--surface-variant);padding:16px 20px;border-bottom:1px solid var(--outline)" class="row-between">
         <div class="row">
-          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>
+          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" width="24" height="24" loading="lazy"></div>
           <strong style="font-size:17px">{{ t("Tutorial") }} {{ l.name }}</strong>
         </div>
         <span class="keycap">{{ "%02d"|format(loop.index) }}</span>

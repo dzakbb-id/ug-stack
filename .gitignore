@@ -16,3 +16,7 @@ admin_key.txt
 # local AI skills & repomix
 .skills/
 repomix-output.xml
+
+.agent/
+.agents/
+skills-lock.json

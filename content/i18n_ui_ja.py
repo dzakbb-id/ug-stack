@@ -1537,7 +1537,10 @@ UI_JA_PAIRS = [('Simulasi', 'Simulation', 'シミュレーション'),
   'Apply a default difficulty to all cards or choose directly on each language card.',
   'すべてのカードに既定の難易度を適用するか、各言語カードで直接選択してください。'),
  ('Belum dicoba di level ini', 'Not attempted at this level', 'このレベルは未挑戦'),
- ('Memproses...', 'Processing...', '処理中...')]
+ ('Memproses...', 'Processing...', '処理中...'),
+ ('Lewati ke konten utama', 'Skip to main content', 'メインコンテンツへスキップ'),
+ ('Disalin', 'Copied', 'コピー済み'),
+ ('Komunitas', 'Community', 'コミュニティ')]
 
 UI_JA_PATTERNS = [('Akun ini terdaftar sebagai {}. Pilih peran {} di halaman login.',
   'This account is registered as {}. Choose the {} role on the login page.',

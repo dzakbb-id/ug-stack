@@ -32,7 +32,7 @@
         <label for="acc-pw" class="field-label">{{ t("Password sementara (kosong = acak)") }}</label>
         <input id="acc-pw" type="text" name="temp_password" class="input mono">
       </div>
-      <button type="submit" class="btn btn-primary">{{ t("Buat Akun") }}</button>
+      <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Buat Akun") }}</span></button>
     </form>
   </div>
 
@@ -51,7 +51,7 @@
         <label for="acc-csv-text" class="field-label">{{ t("Atau tempel isi CSV") }}</label>
         <textarea id="acc-csv-text" name="csv_text" class="textarea" rows="5" placeholder="budi01,mahasiswa,Rahasia123,budi@kampus.ac.id"></textarea>
       </div>
-      <button type="submit" class="btn btn-primary">{{ t("Impor Akun") }}</button>
+      <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Impor Akun") }}</span></button>
     </form>
   </div>
 </div>

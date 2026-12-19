@@ -3,8 +3,8 @@
 {% block content %}
 <div class="page-banner">
   <div class="container">
-    <h1>{{ t("Latihan dan Quiz") }}</h1>
-    <p>{{ t("Pilih level kesulitan lalu kerjakan 20 soal evaluasi dalam waktu 10 menit (nilai lulus minimal 70%).") }}</p>
+    <h1 data-reveal="line">{{ t("Latihan dan Quiz") }}</h1>
+    <p data-reveal="line">{{ t("Pilih level kesulitan lalu kerjakan 20 soal evaluasi dalam waktu 10 menit (nilai lulus minimal 70%).") }}</p>
   </div>
 </div>
 
@@ -39,7 +39,7 @@
       data-lbl-default="20 SOAL">
       <div class="row-between">
         <div class="row">
-          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>
+          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" width="24" height="24" loading="lazy"></div>
           <div class="stack-xs">
             <strong style="font-size:16px">Quiz {{ l.name }}</strong>
             <span class="muted text-xs">{{ item.pool_count }} {{ t("bank soal") }}</span>

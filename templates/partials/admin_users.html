@@ -41,8 +41,8 @@
         <input id="smtp-pass" type="password" name="smtp_password" value="" class="input" placeholder="{{ t('Kosongkan jika sudah tersimpan') if smtp_cfg.has_password else t('Masukkan App Password SMTP') }}">
       </div>
       <div class="row-wrap span-all">
-        <button type="submit" class="btn btn-primary">{{ t("Simpan Pengaturan SMTP") }}</button>
-        <button type="button" class="btn btn-secondary" hx-post="/admin/settings/smtp-test" hx-target="#admin-tab-body" hx-swap="innerHTML">{{ t("Tes SMTP") }}</button>
+        <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Simpan Pengaturan SMTP") }}</span></button>
+        <button type="button" data-loading-btn class="btn btn-secondary" hx-post="/admin/settings/smtp-test" hx-target="#admin-tab-body" hx-swap="innerHTML"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Tes SMTP") }}</span></button>
       </div>
     </form>
   </div>
@@ -79,7 +79,7 @@
               {% if u.username != 'admin' %}
               <form hx-post="/admin/users/role" hx-target="#admin-tab-body" hx-swap="innerHTML" class="row-wrap" style="margin:0">
                 <input type="hidden" name="target" value="{{ u.username }}">
-                <select name="role" class="select" style="width:auto;min-height:32px;padding:2px 8px;font-size:12px">
+                <select name="role" class="select" style="width:auto;min-height:36px;padding:4px 8px;font-size:12px">
                   {% for rk in roles_list %}
                   {% if rk != 'admin' %}
                   <option value="{{ rk }}" {% if u.role == rk %}selected{% endif %}>{{ rk }}</option>
@@ -96,7 +96,7 @@
               {% if u.username != 'admin' %}
               <form hx-post="/admin/users/reset" hx-target="#admin-tab-body" hx-swap="innerHTML" class="row-wrap" style="margin:0">
                 <input type="hidden" name="target" value="{{ u.username }}">
-                <input type="text" name="temp_password" value="Sementara123" class="input mono" style="width:128px;min-height:32px;padding:2px 8px;font-size:12px">
+                <input type="text" name="temp_password" value="Sementara123" class="input mono" style="width:128px;min-height:36px;padding:4px 8px;font-size:12px">
                 <button type="submit" class="btn btn-secondary btn-sm">{{ t("Reset") }}</button>
               </form>
               {% else %}

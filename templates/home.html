@@ -5,15 +5,15 @@
 <section class="section-band">
   <div class="container hero-grid">
     <div class="stack">
-      <div><span class="keycap">UNIVERSITAS GUNADARMA · UG-STACK</span></div>
-      <h1 class="hero-title">{{ t("Referensi & Praktik Pemrograman Terstruktur") }}</h1>
-      <p class="hero-sub">{{ t("Pelajari 12 bahasa pemrograman melalui materi ringkas, tabel sintaks, sandbox kode langsung, dan evaluasi quiz bersertifikat.") }}</p>
-      <form action="/search" method="get" class="input-group">
+      <div data-reveal="line"><span class="keycap">UNIVERSITAS GUNADARMA · UG-STACK</span></div>
+      <h1 class="hero-title" data-reveal="line">{{ t("Referensi & Praktik Pemrograman Terstruktur") }}</h1>
+      <p class="hero-sub" data-reveal="line">{{ t("Pelajari 12 bahasa pemrograman melalui materi ringkas, tabel sintaks, sandbox kode langsung, dan evaluasi quiz bersertifikat.") }}</p>
+      <form action="/search" method="get" class="input-group" data-reveal="line">
         <input type="hidden" name="direct" value="1">
-        <input type="text" name="q" class="input" placeholder="{{ t('Cari bahasa, topik, atau sintaks (mis. Python, JOIN, pointer)') }}" aria-label="{{ t('Cari') }}">
+        <input type="text" name="q" class="input" autocomplete="off" placeholder="{{ t('Cari bahasa, topik, atau sintaks (mis. Python, JOIN, pointer)') }}" aria-label="{{ t('Cari') }}">
         <button type="submit" class="btn btn-primary" aria-label="{{ t('Cari') }}">{{ svg_icon('search') }}</button>
       </form>
-      <div class="row-wrap">
+      <div class="row-wrap" data-reveal="line">
         {% if user %}
         <a href="{{ '/admin' if is_admin else '/dashboard' }}" class="btn btn-primary btn-lg">{{ t("Buka Dasbor") }}</a>
         {% else %}
@@ -26,28 +26,49 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="stack-sm">
-        <div><span class="keycap">{{ t("SPESIFIKASI KURIKULUM") }}</span></div>
-        <h2 style="margin:0;font-size:18px;font-weight:600">{{ t("Cakupan Materi & Evaluasi") }}</h2>
-        <div class="spec-list">
-          <div class="spec-row"><span class="keycap">01</span><span class="text-sm">{{ t("12 bahasa dengan 4 pelajaran inti dan ringkasan sintaks") }}</span></div>
-          <div class="spec-row"><span class="keycap">02</span><span class="text-sm">{{ t("Sandbox kode interaktif dan visualisasi 4 algoritma") }}</span></div>
-          <div class="spec-row"><span class="keycap">03</span><span class="text-sm">{{ t("20 soal quiz acak bertingkat dengan durasi 10 menit") }}</span></div>
-          <div class="spec-row"><span class="keycap">04</span><span class="text-sm">{{ t("Sertifikat kelulusan dengan kode verifikasi 10 karakter") }}</span></div>
-        </div>
+    <div id="code-preview-box" data-reveal>
+      {% include 'partials/code_preview.html' %}
+    </div>
+  </div>
+</section>
+
+<section class="section-band-alt">
+  <div class="container stack">
+    <div class="row-between">
+      <div class="stack-xs">
+        <h2 class="section-title" data-reveal="line">{{ t("Cakupan Materi & Evaluasi") }}</h2>
+        <p class="muted text-sm" style="margin:0" data-reveal="line">{{ t("Pilih bahasa untuk melihat struktur dasar kode, lalu jalankan langsung di simulator browser.") }}</p>
+      </div>
+      <span class="keycap">{{ t("SPESIFIKASI KURIKULUM") }}</span>
+    </div>
+    <div class="spec-grid">
+      <div class="spec-item" data-reveal>
+        <span class="keycap" style="align-self:flex-start">01</span>
+        <span class="text-sm">{{ t("12 bahasa dengan 4 pelajaran inti dan ringkasan sintaks") }}</span>
+      </div>
+      <div class="spec-item" data-reveal>
+        <span class="keycap" style="align-self:flex-start">02</span>
+        <span class="text-sm">{{ t("Sandbox kode interaktif dan visualisasi 4 algoritma") }}</span>
+      </div>
+      <div class="spec-item" data-reveal>
+        <span class="keycap" style="align-self:flex-start">03</span>
+        <span class="text-sm">{{ t("20 soal quiz acak bertingkat dengan durasi 10 menit") }}</span>
+      </div>
+      <div class="spec-item" data-reveal>
+        <span class="keycap" style="align-self:flex-start">04</span>
+        <span class="text-sm">{{ t("Sertifikat kelulusan dengan kode verifikasi 10 karakter") }}</span>
       </div>
     </div>
   </div>
 </section>
 
 <section class="container">
-  <div class="card">
+  <div class="card" data-reveal>
     <div class="row-between">
       <div class="stack-xs" style="flex:1 1 320px">
         <div class="row">
           {{ svg_icon('terminal') }}
-          <strong style="font-size:16px">{{ t("Akses Web, Android APK & CLI") }}</strong>
+          <strong class="card-title">{{ t("Akses Web, Android APK & CLI") }}</strong>
         </div>
         <p class="muted text-sm" style="margin:0">{{ t("Gunakan UG-Stack langsung dari browser desktop atau seluler, pasang paket APK Android untuk penyimpanan lokal perangkat, atau jalankan versi terminal.") }}</p>
       </div>
@@ -59,26 +80,11 @@
   </div>
 </section>
 
-<section class="section-band-alt">
-  <div class="container stack">
-    <div class="row-between">
-      <div class="stack-xs">
-        <h2 style="margin:0;font-size:22px;font-weight:600">{{ t("Pratinjau Sintaks & Sandbox Kode") }}</h2>
-        <p class="muted text-sm" style="margin:0">{{ t("Pilih bahasa untuk melihat struktur dasar kode, lalu jalankan langsung di simulator browser.") }}</p>
-      </div>
-      <span class="keycap">SANDBOX</span>
-    </div>
-    <div id="code-preview-box">
-      {% include 'partials/code_preview.html' %}
-    </div>
-  </div>
-</section>
-
 <section class="container stack">
   <div class="row-between">
     <div class="stack-xs">
-      <h2 style="margin:0;font-size:24px;font-weight:600">{{ t("Katalog Bahasa & Materi") }}</h2>
-      <p class="muted text-sm" style="margin:0">{{ t("12 bahasa inti dengan pelajaran bertahap, contoh kode, dan latihan quiz.") }}</p>
+      <h2 class="section-title" data-reveal="line">{{ t("Katalog Bahasa & Materi") }}</h2>
+      <p class="muted text-sm" style="margin:0" data-reveal="line">{{ t("12 bahasa inti dengan pelajaran bertahap, contoh kode, dan latihan quiz.") }}</p>
     </div>
     <a href="/tutorials" class="btn btn-secondary">{{ t("Semua Tutorial ❯") }}</a>
   </div>
@@ -89,10 +95,10 @@
     <a href="/lesson/{{ ckey }}/0" class="card card-link span-all" data-reveal>
       <div class="course-full-row">
         <div class="row" style="flex:1 1 280px">
-          <div class="lang-logo-box"><img src="{{ logo_for(cname) }}" alt="{{ cname }}" loading="lazy"></div>
+          <div class="lang-logo-box"><img src="{{ logo_for(cname) }}" alt="{{ cname }}" width="24" height="24" loading="lazy"></div>
           <div class="stack-xs">
             <div class="row-wrap">
-              <strong style="font-size:16px">{{ cname }}</strong>
+              <strong style="font-size:16px" translate="no">{{ cname }}</strong>
               <span class="keycap">{{ "%02d"|format(loop.index) }}</span>
               <span class="chip">{{ t("Pustaka JavaScript") }}</span>
             </div>
@@ -105,10 +111,10 @@
     {% else %}
     <a href="/lesson/{{ ckey }}/0" class="card card-link" data-reveal>
       <div class="row-between">
-        <div class="lang-logo-box"><img src="{{ logo_for(cname) }}" alt="{{ cname }}" loading="lazy"></div>
+        <div class="lang-logo-box"><img src="{{ logo_for(cname) }}" alt="{{ cname }}" width="24" height="24" loading="lazy"></div>
         <span class="keycap">{{ "%02d"|format(loop.index) }}</span>
       </div>
-      <strong style="font-size:17px">{{ cname }}</strong>
+      <strong style="font-size:17px" translate="no">{{ cname }}</strong>
       <p class="muted text-sm" style="margin:0;flex:1">{{ t(cdesc) }}</p>
       <span class="row text-sm" style="font-weight:600;color:var(--text)">{{ t("Pelajari") }} {{ cname }} {{ svg_icon('arrow_right', 'svg-icon svg-icon-sm') }}</span>
     </a>
@@ -118,19 +124,26 @@
 </section>
 
 <section class="container">
-  <div class="card stack">
-    <div class="row">
-      {{ svg_icon('code') }}
-      <h2 style="margin:0;font-size:18px;font-weight:600">{{ t("Kode Hari Ini") }}</h2>
-    </div>
-    <div class="row-wrap">
-      <span class="keycap">{{ snippet.lang.name }}</span>
-      <span class="chip">{{ t(snippet.lesson.title) }}</span>
+  <div class="card stack" data-reveal>
+    <div class="row-between">
+      <div class="row">
+        {{ svg_icon('code') }}
+        <h2 class="card-title">{{ t("Kode Hari Ini") }}</h2>
+      </div>
+      <div class="row-wrap">
+        <span class="keycap" translate="no">{{ snippet.lang.name }}</span>
+        <span class="chip">{{ t(snippet.lesson.title) }}</span>
+      </div>
     </div>
     <div class="code-block">
       <div class="code-block-head">
         <span>{{ snippet.lang.name }} - {{ t(snippet.lesson.title) }}</span>
-        <button type="button" class="copy-btn" data-copy="{{ snippet.lesson.code|e }}">{{ t("Salin kode") }}</button>
+        <button
+          type="button"
+          class="copy-btn"
+          data-copy="{{ snippet.lesson.code|e }}"
+          data-copied-label="{{ t('Disalin') }}"
+          data-copied-toast="{{ t('Kode disalin ke clipboard.') }}">{{ t("Salin kode") }}</button>
       </div>
       <pre><code>{{ snippet.lesson.code }}</code></pre>
     </div>
@@ -143,11 +156,11 @@
 
 <section class="container stack">
   <div class="stack-xs">
-    <h2 style="margin:0;font-size:20px;font-weight:600">{{ t("Pembaruan Komunitas Developer") }}</h2>
-    <p class="muted text-sm" style="margin:0">{{ t("Diambil langsung dari DEV Community dan GitHub, diperbarui otomatis.") }}</p>
+    <h2 class="section-title" data-reveal="line">{{ t("Pembaruan Komunitas Developer") }}</h2>
+    <p class="muted text-sm" style="margin:0" data-reveal="line">{{ t("Diambil langsung dari DEV Community dan GitHub, diperbarui otomatis.") }}</p>
   </div>
   <div id="community-feed" hx-get="/partials/community" hx-trigger="load" hx-swap="innerHTML">
-    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% include 'partials/skeleton_cards.html' %}
+    {% set count = 2 %}{% set cols_cls = 'grid-2' %}{% set rows_per_card = 4 %}{% include 'partials/skeleton_cards.html' %}
   </div>
 </section>
 {% endblock %}

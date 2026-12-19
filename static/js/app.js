@@ -10,7 +10,7 @@
   function dismissToastEl(el) {
     if (!el || !el.parentNode || el.classList.contains("is-closing")) return;
     el.classList.add("is-closing");
-    setTimeout(function () { if (el.parentNode) el.remove(); }, prefersReduced ? 10 : 170);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, prefersReduced ? 10 : 180);
   }
 
   function showToast(msg, kind) {
@@ -33,8 +33,25 @@
   }
   window.ugToast = showToast;
 
+  function syncThemeMeta(theme) {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", theme === "dark" ? "#09090B" : "#FAFAFA");
+    }
+    var btn = document.querySelector("[data-theme-toggle]");
+    if (btn) {
+      var sun = btn.querySelector("[data-icon-sun]");
+      var moon = btn.querySelector("[data-icon-moon]");
+      if (sun && moon) {
+        sun.style.display = theme === "dark" ? "inline-flex" : "none";
+        moon.style.display = theme === "dark" ? "none" : "inline-flex";
+      }
+    }
+  }
+
   function applyTheme(next) {
     document.documentElement.setAttribute("data-theme", next);
+    syncThemeMeta(next);
     try { localStorage.setItem("ug_theme", next); } catch (e) {}
     fetch("/prefs/theme", {
       method: "POST",
@@ -43,7 +60,7 @@
     }).catch(function () {});
   }
 
-  /* Scroll Reveal (once per element, 35ms stagger max 280ms) */
+  /* Pattern 3: Line-by-line Scroll Reveal (IntersectionObserver threshold 0.12, once per element, 40ms stagger max 240ms) */
   var revealObserver = null;
   function getRevealObserver() {
     if (revealObserver) return revealObserver;
@@ -57,24 +74,168 @@
           }
         });
       },
-      { threshold: 0.06, rootMargin: "0px 0px -20px 0px" }
+      { threshold: 0.12, rootMargin: "0px 0px -12px 0px" }
     );
     return revealObserver;
   }
 
   function initScrollReveal(scope) {
-    var nodes = (scope || document).querySelectorAll("[data-reveal]");
+    var root = scope || document;
+    var nodes = root.querySelectorAll("[data-reveal]");
+    if (!nodes.length) return;
     var obs = getRevealObserver();
-    nodes.forEach(function (el, idx) {
+    var parentCounters = new WeakMap();
+
+    nodes.forEach(function (el) {
       if (el.dataset.revealInit === "1") return;
       el.dataset.revealInit = "1";
-      var delay = Math.min(280, (idx % 12) * 35);
+      var parent = el.parentElement || document.body;
+      var localIdx = parentCounters.get(parent) || 0;
+      parentCounters.set(parent, localIdx + 1);
+      var explicitDelay = el.getAttribute("data-reveal-delay");
+      var delay = explicitDelay !== null
+        ? Math.min(240, Math.max(0, parseInt(explicitDelay, 10) || 0))
+        : Math.min(240, localIdx * 40);
       el.style.setProperty("--reveal-delay", delay + "ms");
       if (!obs) {
         el.classList.add("is-revealed");
       } else {
         obs.observe(el);
       }
+    });
+  }
+
+  /* Pattern 2: Hero Code Editor Line-by-line Typing Animation */
+  var activeTypingRuns = new Set();
+
+  function cancelCodeTyping(scope) {
+    activeTypingRuns.forEach(function (run) {
+      if (!scope || scope === document || !document.body.contains(run.el) || scope.contains(run.el)) {
+        run.cancel();
+        activeTypingRuns.delete(run);
+      }
+    });
+  }
+
+  function renderCodeLines(targetEl, lines, showCursor) {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < lines.length; i++) {
+      var row = document.createElement("div");
+      row.className = "code-line-row";
+
+      var num = document.createElement("span");
+      num.className = "code-line-num";
+      num.setAttribute("aria-hidden", "true");
+      num.textContent = String(i + 1).padStart(2, "0");
+
+      var txt = document.createElement("span");
+      txt.className = "code-line-text";
+      txt.textContent = lines[i] === "" ? " " : lines[i];
+
+      if (showCursor && i === lines.length - 1) {
+        var cursor = document.createElement("span");
+        cursor.className = "code-typing-cursor";
+        cursor.setAttribute("aria-hidden", "true");
+        txt.appendChild(cursor);
+      }
+
+      row.appendChild(num);
+      row.appendChild(txt);
+      frag.appendChild(row);
+    }
+    targetEl.textContent = "";
+    targetEl.appendChild(frag);
+  }
+
+  function initCodeTyping(scope) {
+    var root = scope || document;
+    var editors = root.querySelectorAll("[data-code-typing]");
+    if (!editors.length) return;
+
+    editors.forEach(function (stage) {
+      if (stage.dataset.typingInit === "1") return;
+      stage.dataset.typingInit = "1";
+
+      var sourceEl = stage.querySelector("[data-code-source]");
+      var liveEl = stage.querySelector("[data-code-live]");
+      if (!sourceEl || !liveEl) return;
+
+      var raw = sourceEl.textContent || "";
+      var fullLines = raw.replace(/\r\n/g, "\n").split("\n");
+      if (!fullLines.length) return;
+
+      if (prefersReduced) {
+        renderCodeLines(liveEl, fullLines, true);
+        return;
+      }
+
+      var totalChars = Math.max(1, raw.length);
+      var charStepMs = Math.max(10, Math.min(20, Math.floor(1500 / totalChars)));
+      var linePauseMs = 45;
+      var lineIdx = 0;
+      var charIdx = 0;
+      var timerId = 0;
+      var cancelled = false;
+      var finished = false;
+
+      var runHandle = {
+        el: stage,
+        cancel: function () {
+          cancelled = true;
+          if (timerId) {
+            clearTimeout(timerId);
+            timerId = 0;
+          }
+        },
+        finishNow: function () {
+          if (finished || cancelled) return;
+          finished = true;
+          if (timerId) {
+            clearTimeout(timerId);
+            timerId = 0;
+          }
+          renderCodeLines(liveEl, fullLines, true);
+          activeTypingRuns.delete(runHandle);
+        }
+      };
+
+      activeTypingRuns.add(runHandle);
+
+      stage.addEventListener("click", function () {
+        runHandle.finishNow();
+      }, { once: true });
+
+      function step() {
+        if (cancelled || finished || !document.body.contains(stage)) {
+          runHandle.cancel();
+          activeTypingRuns.delete(runHandle);
+          return;
+        }
+
+        var currentLine = fullLines[lineIdx];
+        var chunk = totalChars > 140 ? 2 : 1;
+        charIdx = Math.min(currentLine.length, charIdx + chunk);
+
+        var shown = fullLines.slice(0, lineIdx);
+        shown.push(currentLine.slice(0, charIdx));
+        renderCodeLines(liveEl, shown, true);
+
+        if (charIdx >= currentLine.length) {
+          lineIdx += 1;
+          charIdx = 0;
+          if (lineIdx >= fullLines.length) {
+            finished = true;
+            activeTypingRuns.delete(runHandle);
+            return;
+          }
+          timerId = setTimeout(step, linePauseMs);
+        } else {
+          timerId = setTimeout(step, charStepMs);
+        }
+      }
+
+      renderCodeLines(liveEl, [""], true);
+      timerId = setTimeout(step, 80);
     });
   }
 
@@ -145,6 +306,7 @@
           : elt.querySelector && elt.querySelector("[data-loading-btn]");
         if (btn) {
           btn.classList.add("is-loading");
+          btn.setAttribute("aria-busy", "true");
           btn.disabled = true;
           e.detail._ugLoadingBtn = btn;
         }
@@ -159,13 +321,23 @@
       }
       if (btn) {
         btn.classList.remove("is-loading");
-        btn.disabled = false;
+        btn.removeAttribute("aria-busy");
+        if (!btn.hasAttribute("data-cooldown")) {
+          btn.disabled = false;
+        }
       }
     }
 
     document.body.addEventListener("htmx:afterRequest", clearBtnState);
     document.body.addEventListener("htmx:responseError", clearBtnState);
     document.body.addEventListener("htmx:sendError", clearBtnState);
+
+    document.body.addEventListener("htmx:beforeSwap", function (e) {
+      var tgt = e.detail && e.detail.target;
+      if (tgt) {
+        cancelCodeTyping(tgt);
+      }
+    });
 
     document.addEventListener("click", function (e) {
       var a = e.target.closest("a[href]");
@@ -285,6 +457,9 @@
       document.querySelectorAll(".dropdown-menu.is-open").forEach(function (m) {
         m.classList.remove("is-open");
       });
+      document.querySelectorAll('[data-toggle="lang-menu"]').forEach(function (b) {
+        b.setAttribute("aria-expanded", "false");
+      });
     }
 
     var copyBtn = e.target.closest("[data-copy], [data-copy-target]");
@@ -299,8 +474,9 @@
           navigator.clipboard.writeText(text).catch(function () {});
         }
         var oldLabel = copyBtn.textContent;
-        copyBtn.textContent = "Disalin";
-        showToast("Kode disalin ke clipboard.", "ok");
+        var copiedLabel = copyBtn.getAttribute("data-copied-label") || "Disalin";
+        copyBtn.textContent = copiedLabel;
+        showToast(copyBtn.getAttribute("data-copied-toast") || "Kode disalin ke clipboard.", "ok");
         setTimeout(function () { copyBtn.textContent = oldLabel; }, 1400);
       }
     }
@@ -311,10 +487,13 @@
       document.querySelectorAll(".dropdown-menu.is-open, .mobile-drawer.is-open").forEach(function (el) {
         el.classList.remove("is-open");
       });
+      document.querySelectorAll("[data-toggle]").forEach(function (b) {
+        b.setAttribute("aria-expanded", "false");
+      });
       var modal = document.getElementById("quiz-score-modal");
       if (modal) {
         modal.classList.add("is-closing");
-        setTimeout(function () { if (modal.parentNode) modal.remove(); }, 160);
+        setTimeout(function () { if (modal.parentNode) modal.remove(); }, 180);
       }
     }
   });
@@ -325,17 +504,23 @@
       btn.dataset.cdInit = "1";
       var rem = parseInt(btn.getAttribute("data-cooldown") || "0", 10);
       if (rem <= 0) return;
-      var baseText = btn.getAttribute("data-label") || btn.textContent;
+      var labelSpan = btn.querySelector("[data-btn-label]");
+      var baseText = btn.getAttribute("data-label") || (labelSpan ? labelSpan.textContent : btn.textContent);
       btn.disabled = true;
+      var setLabel = function (val) {
+        if (labelSpan) labelSpan.textContent = val;
+        else btn.textContent = val;
+      };
       var timer = setInterval(function () {
         if (!document.body.contains(btn)) { clearInterval(timer); return; }
         rem -= 1;
         if (rem <= 0) {
           clearInterval(timer);
+          btn.removeAttribute("data-cooldown");
           btn.disabled = false;
-          btn.textContent = baseText;
+          setLabel(baseText);
         } else {
-          btn.textContent = baseText + " (" + rem + "s)";
+          setLabel(baseText + " (" + rem + "s)");
         }
       }, 1000);
     });
@@ -419,7 +604,8 @@
       if (nextBtn) nextBtn.disabled = cur >= total - 1;
       if (submitBtn) {
         var emphasize = (cur >= total - 1) || (answeredCount === total);
-        submitBtn.className = "btn " + (emphasize ? "btn-primary" : "btn-secondary");
+        submitBtn.classList.toggle("btn-primary", emphasize);
+        submitBtn.classList.toggle("btn-secondary", !emphasize);
       }
     }
 
@@ -493,7 +679,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    syncThemeMeta(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
     initScrollReveal(document);
+    initCodeTyping(document);
     initReadingProgress();
     initGlobalLoader();
     initExerciseLevelCards(document);
@@ -509,6 +697,7 @@
   document.body.addEventListener("htmx:afterSwap", function (e) {
     var tgt = e.detail && e.detail.target;
     initScrollReveal(tgt);
+    initCodeTyping(tgt);
     initExerciseLevelCards(tgt);
     initCountdowns(tgt);
     initToasts(tgt);
@@ -529,7 +718,7 @@
         modal.querySelectorAll("[data-close-modal]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             modal.classList.add("is-closing");
-            setTimeout(function () { if (modal.parentNode) modal.remove(); }, prefersReduced ? 10 : 160);
+            setTimeout(function () { if (modal.parentNode) modal.remove(); }, prefersReduced ? 10 : 180);
           });
         });
       }

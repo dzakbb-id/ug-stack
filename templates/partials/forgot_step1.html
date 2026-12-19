@@ -1,4 +1,9 @@
 <div class="stack">
+  <div class="terminal-steps" aria-hidden="true">
+    <div class="terminal-step is-active" translate="no">01 // EMAIL</div>
+    <div class="terminal-step" translate="no">02 // VERIFY OTP</div>
+  </div>
+
   <p class="muted text-sm" style="margin:0">{{ t("Masukkan alamat email yang terdaftar pada akun Mahasiswa atau Dosen Anda untuk menerima kode OTP 6 digit.") }}</p>
   <div class="row-wrap">
     <span class="keycap">OTP 6 DIGIT</span>
@@ -6,20 +11,18 @@
   </div>
 
   {% if error %}
-  <div class="alert alert-err">{{ t(error) }}</div>
+  <div class="alert alert-err" role="alert">{{ t(error) }}</div>
   {% endif %}
 
-  <form hx-post="/forgot-password/request" hx-target="#forgot-flow-box" hx-swap="innerHTML" class="stack">
+  <form hx-post="/forgot-password/request" hx-target="#forgot-flow-box" hx-swap="innerHTML" class="terminal-form stack">
     <div class="field">
       <label for="otp-email" class="field-label">{{ t("Email terdaftar") }}</label>
-      <input id="otp-email" type="email" name="email" value="{{ email }}" class="input" placeholder="nama@student.gunadarma.ac.id" required autofocus>
+      <input id="otp-email" type="email" name="email" value="{{ email }}" class="input mono" autocomplete="email" spellcheck="false" placeholder="nama@student.gunadarma.ac.id" required autofocus>
     </div>
-    <div class="row-between">
-      <button type="submit" data-loading-btn class="btn btn-primary" style="width:100%" {% if cooldown and cooldown > 0 %}data-cooldown="{{ cooldown }}" data-label="{{ t('Kirim Kode OTP') }}"{% endif %}>
-        <span class="btn-spinner" aria-hidden="true"></span>
-        <span>{{ t("Kirim Kode OTP") }}</span>
-      </button>
-    </div>
-    <div class="htmx-indicator text-xs muted">{{ t("Mengirim kode OTP...") }}</div>
+    <button type="submit" data-loading-btn class="btn btn-primary terminal-submit" {% if cooldown and cooldown > 0 %}data-cooldown="{{ cooldown }}" data-label="{{ t('Kirim Kode OTP') }}"{% endif %}>
+      <span class="btn-spinner" aria-hidden="true"></span>
+      <span data-btn-label>{{ t("Kirim Kode OTP") }}</span>
+    </button>
+    <div class="htmx-indicator text-xs muted mono">{{ t("Mengirim kode OTP...") }}</div>
   </form>
 </div>

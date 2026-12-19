@@ -1,4 +1,8 @@
 <div class="stack">
-  <div class="alert alert-ok">{{ t(status_msg) }}</div>
-  <a href="/login" class="btn btn-primary" style="width:100%">{{ t("Masuk dengan Password Baru") }}</a>
+  <div class="terminal-steps" aria-hidden="true">
+    <div class="terminal-step is-done" translate="no">01 // EMAIL OK</div>
+    <div class="terminal-step is-done" translate="no">02 // VERIFIED</div>
+  </div>
+  <div class="alert alert-ok" role="status">{{ t(status_msg) }}</div>
+  <a href="/login" class="btn btn-primary terminal-submit">{{ t("Masuk dengan Password Baru") }}</a>
 </div>

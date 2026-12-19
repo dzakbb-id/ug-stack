@@ -1259,7 +1259,10 @@ UI_PAIRS = [('Simulasi', 'Simulation'),
  ('Terapkan tingkat kesulitan bawaan ke semua kartu atau pilih langsung di tiap kartu bahasa.',
   'Apply a default difficulty to all cards or choose directly on each language card.'),
  ('Belum dicoba di level ini', 'Not attempted at this level'),
- ('Memproses...', 'Processing...')]
+ ('Memproses...', 'Processing...'),
+ ('Lewati ke konten utama', 'Skip to main content'),
+ ('Disalin', 'Copied'),
+ ('Komunitas', 'Community')]
 
 UI_PATTERNS = [('Akun ini terdaftar sebagai {}. Pilih peran {} di halaman login.',
   'This account is registered as {}. Choose the {} role on the login page.'),

@@ -3,8 +3,8 @@
 {% block content %}
 <div class="page-banner">
   <div class="container">
-    <h1>{{ t("Sertifikat Kelulusan") }}</h1>
-    <p>{{ t("Sertifikat diberikan otomatis saat skor quiz mencapai minimal") }} {{ pass_percent }}%.</p>
+    <h1 data-reveal="line">{{ t("Sertifikat Kelulusan") }}</h1>
+    <p data-reveal="line">{{ t("Sertifikat diberikan otomatis saat skor quiz mencapai minimal") }} {{ pass_percent }}%.</p>
   </div>
 </div>
 
@@ -12,7 +12,7 @@
   <div class="card stack-sm">
     <strong style="font-size:16px">{{ t("Verifikasi Kode Sertifikat") }}</strong>
     <form hx-post="/certificates/verify" hx-target="#cert-verify-result" hx-swap="innerHTML" class="input-group">
-      <input type="text" name="code" class="input mono" placeholder="{{ t('Masukkan kode verifikasi 10 karakter...') }}" maxlength="20">
+      <input type="text" name="code" class="input mono" autocomplete="off" spellcheck="false" placeholder="{{ t('Masukkan kode verifikasi 10 karakter...') }}" maxlength="20">
       <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Verifikasi") }}</span></button>
     </form>
     <div id="cert-verify-result"></div>
@@ -31,7 +31,7 @@
     <div class="card card-interactive stack-sm" data-reveal>
       <div class="row-between">
         <div class="row">
-          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" loading="lazy"></div>
+          <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" width="24" height="24" loading="lazy"></div>
           <strong>{{ l.name }}</strong>
         </div>
         {% if c %}

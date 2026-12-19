@@ -2,7 +2,7 @@
   <div class="card stack">
     <strong style="font-size:17px">{{ t("Cadangan & Pemulihan Data") }}</strong>
     <form hx-post="/admin/backup/create" hx-target="#admin-tab-body" hx-swap="innerHTML" style="margin:0">
-      <button type="submit" class="btn btn-primary">{{ t("Buat Cadangan Sekarang") }}</button>
+      <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Buat Cadangan Sekarang") }}</span></button>
     </form>
 
     <div class="stack-xs">
@@ -36,7 +36,7 @@
         <label for="mod-csv-txt" class="field-label">{{ t("Atau tempel CSV modul") }}</label>
         <textarea id="mod-csv-txt" name="csv_text" class="textarea" rows="4" placeholder="judul,bahasa,level,durasi,deskripsi"></textarea>
       </div>
-      <button type="submit" class="btn btn-primary">{{ t("Impor CSV") }}</button>
+      <button type="submit" data-loading-btn class="btn btn-primary"><span class="btn-spinner" aria-hidden="true"></span><span>{{ t("Impor CSV") }}</span></button>
     </form>
   </div>
 </div>
