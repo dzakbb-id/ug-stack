@@ -36,7 +36,7 @@
       data-pass-pct="{{ pass_percent }}"
       data-lbl-pass="{{ t('Lulus') }}"
       data-lbl-best="{{ t('Terbaik') }}"
-      data-lbl-default="20 SOAL">
+      data-lbl-default="{{ t('20 SOAL') }}">
       <div class="row-between">
         <div class="row">
           <div class="lang-logo-box"><img src="{{ logo_for(l.key) }}" alt="{{ l.name }}" width="24" height="24" loading="lazy"></div>
@@ -50,7 +50,7 @@
         {% elif lvl_val is not none %}
         <span class="chip chip-warn" data-card-score>{{ t("Terbaik") }}: {{ lvl_val|int }}%</span>
         {% else %}
-        <span class="keycap" data-card-score>20 SOAL</span>
+        <span class="keycap" data-card-score>{{ t("20 SOAL") }}</span>
         {% endif %}
       </div>
 

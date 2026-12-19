@@ -1540,7 +1540,8 @@ UI_JA_PAIRS = [('Simulasi', 'Simulation', 'シミュレーション'),
  ('Memproses...', 'Processing...', '処理中...'),
  ('Lewati ke konten utama', 'Skip to main content', 'メインコンテンツへスキップ'),
  ('Disalin', 'Copied', 'コピー済み'),
- ('Komunitas', 'Community', 'コミュニティ')]
+ ('Komunitas', 'Community', 'コミュニティ'),
+ ('20 SOAL', '20 QUESTIONS', '20問')]
 
 UI_JA_PATTERNS = [('Akun ini terdaftar sebagai {}. Pilih peran {} di halaman login.',
   'This account is registered as {}. Choose the {} role on the login page.',

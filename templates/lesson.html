@@ -24,7 +24,7 @@
     <aside class="sidebar-box stack-sm">
       <strong style="font-size:15px">{{ t("Tutorial") }} {{ lang_obj.name }}</strong>
 
-      <div class="mobile-only-select" style="display:block">
+      <div class="mobile-only-select">
         <select class="select desktop-hide" aria-label="{{ t('Pilih pelajaran') }}" onchange="if(this.value) window.location.href=this.value">
           {% for l in lessons %}
           <option value="/lesson/{{ lang_obj.key }}/{{ loop.index0 }}" {% if loop.index0 == idx %}selected{% endif %}>{{ "%02d"|format(loop.index) }}. {{ t(l.title) }}</option>

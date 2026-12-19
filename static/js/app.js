@@ -79,12 +79,25 @@
     return revealObserver;
   }
 
+  function revealIfVisible(el) {
+    if (!el || el.classList.contains("is-revealed")) return true;
+    var rect = el.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    if (rect.top < vh * 0.98 && rect.bottom > 0) {
+      el.classList.add("is-revealed");
+      if (revealObserver) revealObserver.unobserve(el);
+      return true;
+    }
+    return false;
+  }
+
   function initScrollReveal(scope) {
     var root = scope || document;
     var nodes = root.querySelectorAll("[data-reveal]");
     if (!nodes.length) return;
     var obs = getRevealObserver();
     var parentCounters = new WeakMap();
+    var pending = [];
 
     nodes.forEach(function (el) {
       if (el.dataset.revealInit === "1") return;
@@ -101,8 +114,29 @@
         el.classList.add("is-revealed");
       } else {
         obs.observe(el);
+        pending.push(el);
       }
     });
+
+    if (pending.length) {
+      requestAnimationFrame(function () {
+        pending.forEach(function (el) {
+          revealIfVisible(el);
+        });
+      });
+      setTimeout(function () {
+        pending.forEach(function (el) {
+          if (!el.classList.contains("is-revealed")) {
+            var rect = el.getBoundingClientRect();
+            var vh = window.innerHeight || 800;
+            if (rect.top < vh || rect.height > vh * 0.85) {
+              el.classList.add("is-revealed");
+              if (revealObserver) revealObserver.unobserve(el);
+            }
+          }
+        });
+      }, 650);
+    }
   }
 
   /* Pattern 2: Hero Code Editor Line-by-line Typing Animation */
@@ -158,15 +192,25 @@
 
       var sourceEl = stage.querySelector("[data-code-source]");
       var liveEl = stage.querySelector("[data-code-live]");
-      if (!sourceEl || !liveEl) return;
+      if (!liveEl) return;
 
-      var raw = sourceEl.textContent || "";
+      var raw = "";
+      if (sourceEl) {
+        raw = sourceEl.content ? (sourceEl.content.textContent || "") : (sourceEl.textContent || "");
+      } else {
+        raw = liveEl.textContent || "";
+      }
       var fullLines = raw.replace(/\r\n/g, "\n").split("\n");
       if (!fullLines.length) return;
 
       if (prefersReduced) {
         renderCodeLines(liveEl, fullLines, true);
         return;
+      }
+
+      var preEl = liveEl.parentElement;
+      if (preEl && preEl.offsetHeight > 0) {
+        stage.style.minHeight = preEl.offsetHeight + "px";
       }
 
       var totalChars = Math.max(1, raw.length);
@@ -690,7 +734,9 @@
     initQuizWorkspace(document);
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(function () {});
+      navigator.serviceWorker.register("/sw.js").then(function (reg) {
+        if (reg && reg.update) reg.update().catch(function () {});
+      }).catch(function () {});
     }
   });
 

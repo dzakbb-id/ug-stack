@@ -1,9 +1,9 @@
-const CACHE_NAME = "ugstack-v8-static-1";
+const CACHE_NAME = "ugstack-v8-static-3";
 const CORE_ASSETS = [
   "/",
-  "/static/css/app.css",
+  "/static/css/app.css?v=8.3",
   "/static/js/htmx.min.js",
-  "/static/js/app.js",
+  "/static/js/app.js?v=8.3",
   "/static/icons/icon.svg",
   "/manifest.json"
 ];
@@ -30,11 +30,15 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/static/") || url.pathname === "/manifest.json") {
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-        return res;
-      }))
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }

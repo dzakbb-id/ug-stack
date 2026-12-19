@@ -104,9 +104,21 @@ html {
 
 /* Skip Link for Keyboard Accessibility */
 .skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skip-link:focus-visible {
   position: fixed;
-  top: -100px;
   left: var(--space-4);
+  top: var(--space-3);
+  width: auto;
+  height: auto;
+  overflow: visible;
   z-index: 200;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
@@ -114,10 +126,6 @@ html {
   color: var(--on-primary);
   font-size: 13px;
   font-weight: 600;
-  transition: transform var(--dur-fast) var(--ease);
-}
-.skip-link:focus {
-  top: var(--space-3);
   outline: 2px solid var(--link);
   outline-offset: 2px;
   text-decoration: none;
@@ -359,7 +367,7 @@ code, pre, .mono {
 }
 .nav-link:hover::after,
 .nav-link:focus-visible::after {
-  opacity: 0.72;
+  opacity: 0.9;
   transform: scaleX(1);
 }
 .nav-link.is-active {
@@ -497,7 +505,7 @@ code, pre, .mono {
 }
 .subnav-pill:hover::after,
 .subnav-pill:focus-visible::after {
-  opacity: 0.72;
+  opacity: 0.9;
   transform: scaleX(1);
 }
 .subnav-pill.is-active {
@@ -886,14 +894,10 @@ code, pre, .mono {
   white-space: nowrap;
 }
 .code-editor-stage {
-  display: grid;
-  grid-template-areas: "stack";
   position: relative;
-  min-height: 156px;
+  min-height: 176px;
 }
-.code-editor-ghost,
 .code-editor-live {
-  grid-area: stack;
   margin: 0;
   padding: var(--space-4);
   font-family: var(--font-mono);
@@ -901,13 +905,6 @@ code, pre, .mono {
   line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-word;
-}
-.code-editor-ghost {
-  visibility: hidden;
-  pointer-events: none;
-  user-select: none;
-}
-.code-editor-live {
   color: var(--code-text);
   overflow-x: auto;
   cursor: text;
@@ -1160,7 +1157,8 @@ table.data-table {
   color: var(--on-primary);
   font-weight: 600;
 }
-.desktop-hide { display: none; }
+.desktop-hide,
+.mobile-only-select { display: none; }
 
 /* Single-Card Quiz Workspace */
 .quiz-layout {
@@ -1278,7 +1276,11 @@ table.data-table {
 .auth-wrap {
   max-width: 472px;
   margin: var(--space-6) auto;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-lg);
 }
+.auth-wrap.terminal-card,
 .terminal-card {
   padding: 0;
   overflow: hidden;
@@ -1364,11 +1366,12 @@ table.data-table {
   background: var(--bg);
   padding: 10px var(--space-3);
   font-size: 14px;
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .terminal-form .input:focus {
   border-color: var(--primary);
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--primary);
+  box-shadow: 0 0 0 2px var(--outline-strong);
 }
 .terminal-form .input:focus-visible {
   outline: 2px solid var(--link);
@@ -1718,31 +1721,44 @@ html.js-ready [data-reveal="line"].is-revealed {
   border: 1px solid var(--outline);
   background: var(--surface-variant);
 }
+.level-seg a.level-seg-btn,
 .level-seg-btn {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 36px;
-  padding: var(--space-1) 6px;
+  padding: 6px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
+  background: transparent;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.2;
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease);
+  transition: background-color 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease), transform 180ms var(--ease);
 }
+.level-seg a.level-seg-btn:hover,
 .level-seg-btn:hover {
   color: var(--text);
   background: var(--surface);
+  border-color: var(--outline);
   text-decoration: none;
 }
+.level-seg a.level-seg-btn.is-active,
 .level-seg-btn.is-active {
   background: var(--primary);
   color: var(--on-primary);
   border-color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.level-seg a.level-seg-btn:active,
+.level-seg-btn:active {
+  transform: scale(0.98);
 }
 
 /* Keyframes (transform & opacity only) */
@@ -1805,7 +1821,8 @@ html.js-ready [data-reveal="line"].is-revealed {
   .topbar { padding: 0 var(--space-3); gap: var(--space-2); }
   .topbar-actions { gap: 4px; }
   .nav-links, .desktop-only { display: none; }
-  .desktop-hide { display: block; }
+  .desktop-hide,
+  .mobile-only-select { display: block; width: 100%; }
   .mobile-menu-btn { display: inline-flex; }
   .grid-4, .grid-3, .grid-2, .spec-grid { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1262,7 +1262,8 @@ UI_PAIRS = [('Simulasi', 'Simulation'),
  ('Memproses...', 'Processing...'),
  ('Lewati ke konten utama', 'Skip to main content'),
  ('Disalin', 'Copied'),
- ('Komunitas', 'Community')]
+ ('Komunitas', 'Community'),
+ ('20 SOAL', '20 QUESTIONS')]
 
 UI_PATTERNS = [('Akun ini terdaftar sebagai {}. Pilih peran {} di halaman login.',
   'This account is registered as {}. Choose the {} role on the login page.'),
